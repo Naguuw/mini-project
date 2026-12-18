@@ -1,0 +1,11 @@
+# Hasil compile
+bin/
+*.class
+.env
+db.properties
+*.md
+*.log
+.idea/
+*.iml
+*.pdf
+*.jasper
