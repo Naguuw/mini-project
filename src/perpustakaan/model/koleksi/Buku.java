@@ -1,4 +1,4 @@
-package perpustakaan.model;
+package perpustakaan.model.koleksi;
 
 public class Buku extends Koleksi {
     private static final int DENDA_PER_HARI = 1000;

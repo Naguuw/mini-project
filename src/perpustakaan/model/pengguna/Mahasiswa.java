@@ -1,4 +1,4 @@
-package perpustakaan.model;
+package perpustakaan.model.pengguna;
 
 public class Mahasiswa extends Anggota {
     private String nim;

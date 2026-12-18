@@ -1,7 +1,9 @@
-package perpustakaan.model;
+package perpustakaan.model.peminjaman;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+
+import perpustakaan.model.koleksi.Koleksi;
 
 public class DetailPeminjaman {
     private int id;

@@ -1,9 +1,13 @@
-package perpustakaan.model;
+package perpustakaan.model.peminjaman;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+
+import perpustakaan.model.koleksi.Koleksi;
+import perpustakaan.model.pengguna.Anggota;
+import perpustakaan.model.pengguna.Petugas;
 
 public class Peminjaman {
     private int id;

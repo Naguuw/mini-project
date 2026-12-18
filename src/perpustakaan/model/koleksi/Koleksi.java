@@ -1,4 +1,4 @@
-package perpustakaan.model;
+package perpustakaan.model.koleksi;
 
 public abstract class Koleksi {
     private int id;

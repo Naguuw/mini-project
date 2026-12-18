@@ -3,7 +3,7 @@ package perpustakaan.service;
 import java.util.ArrayList;
 import java.util.List;
 
-import perpustakaan.model.Koleksi;
+import perpustakaan.model.koleksi.Koleksi;
 
 public class Katalog {
     private final List<Koleksi> daftarKoleksi = new ArrayList<>();

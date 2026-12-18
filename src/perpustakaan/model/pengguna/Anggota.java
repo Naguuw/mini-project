@@ -1,4 +1,4 @@
-package perpustakaan.model;
+package perpustakaan.model.pengguna;
 
 public abstract class Anggota {
     private int id;

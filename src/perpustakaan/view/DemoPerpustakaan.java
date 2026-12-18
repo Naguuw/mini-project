@@ -3,15 +3,15 @@ package perpustakaan.view;
 import java.time.LocalDate;
 import java.util.List;
 
-import perpustakaan.model.Anggota;
-import perpustakaan.model.Buku;
-import perpustakaan.model.DetailPeminjaman;
-import perpustakaan.model.Dosen;
-import perpustakaan.model.Koleksi;
-import perpustakaan.model.Mahasiswa;
-import perpustakaan.model.Peminjaman;
-import perpustakaan.model.Petugas;
-import perpustakaan.model.Skripsi;
+import perpustakaan.model.koleksi.Buku;
+import perpustakaan.model.koleksi.Koleksi;
+import perpustakaan.model.koleksi.Skripsi;
+import perpustakaan.model.peminjaman.DetailPeminjaman;
+import perpustakaan.model.peminjaman.Peminjaman;
+import perpustakaan.model.pengguna.Anggota;
+import perpustakaan.model.pengguna.Dosen;
+import perpustakaan.model.pengguna.Mahasiswa;
+import perpustakaan.model.pengguna.Petugas;
 import perpustakaan.service.Katalog;
 
 public class DemoPerpustakaan {
@@ -110,7 +110,7 @@ public class DemoPerpustakaan {
         }
 
         System.out.println();
-        System.out.println("Demo selesai. Data di atas belum disimpan ke SQL Server (jadwal Hari 2).");
+        System.out.println("Selesai");
     }
 
     private static void tampilkanPencarian(String label, List<Koleksi> hasil) {

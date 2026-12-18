@@ -1,4 +1,4 @@
-package perpustakaan.model;
+package perpustakaan.model.peminjaman;
 
 public enum StatusPeminjaman {
     DIPINJAM("Dipinjam"),

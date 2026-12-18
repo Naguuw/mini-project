@@ -1,4 +1,4 @@
-package perpustakaan.model;
+package perpustakaan.model.pengguna;
 
 public class Petugas {
     private int id;
