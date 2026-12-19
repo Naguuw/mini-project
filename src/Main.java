@@ -1,7 +1,16 @@
-import perpustakaan.view.DemoPerpustakaan;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+
+import perpustakaan.view.FormLogin;
 
 public class Main {
     public static void main(String[] args) {
-        new DemoPerpustakaan().jalankan();
+        SwingUtilities.invokeLater(() -> {
+            try {
+                UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+            } catch (Exception ignored) {
+            }
+            new FormLogin().setVisible(true);
+        });
     }
 }
