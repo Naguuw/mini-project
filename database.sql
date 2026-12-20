@@ -1,3 +1,5 @@
+SET NOCOUNT ON;
+
 IF DB_ID('db_perpustakaan') IS NULL
 BEGIN
     CREATE DATABASE db_perpustakaan;
@@ -82,46 +84,185 @@ CREATE TABLE detail_peminjaman (
 );
 GO
 
--- Data petugas
 INSERT INTO petugas (username, password, nama) VALUES
+('admin', 'admin123', 'Administrator'),
 ('loket01', 'sari2026', 'Sari Oktaviani'),
 ('admin02', 'budi2026', 'Budi Hartono'),
 ('loket03', 'rina2026', 'Rina Marlina'),
-('admin04', 'dedi2026', 'Dedi Kurniawan'),
-('loket05', 'maya2026', 'Maya Anggraini');
+('admin04', 'dedi2026', 'Dedi Kurniawan');
 GO
 
--- Data anggota
-INSERT INTO anggota (jenis, nama, no_hp, nim, prodi, angkatan, nidn, unit, jabatan) VALUES
-('Mahasiswa', 'Nadia Kusuma', '081377845210', '202410012', 'Teknologi Informasi', 2024, NULL, NULL, NULL),
-('Dosen', 'Dr. Hendra Wijaya', '081255690812', NULL, NULL, NULL, '0015088702', 'Prodi Informatika', 'Lektor Kepala'),
-('Mahasiswa', 'Raka Pratama', '082112345678', '202310045', 'Sistem Informasi', 2023, NULL, NULL, NULL),
-('Dosen', 'Dr. Ratna Sari', '081398765432', NULL, NULL, NULL, '0021058201', 'Prodi Sistem Informasi', 'Lektor'),
-('Mahasiswa', 'Bima Nugroho', '085712349876', '202210033', 'Informatika', 2022, NULL, NULL, NULL),
-('Dosen', 'Prof. Agus Salim', '081211223344', NULL, NULL, NULL, '0008076501', 'Prodi Teknologi Informasi', 'Guru Besar');
+DECLARE @i INT = 1;
+WHILE @i <= 150
+BEGIN
+    IF @i % 5 < 3
+    BEGIN
+        INSERT INTO anggota (jenis, nama, no_hp, nim, prodi, angkatan, nidn, unit, jabatan)
+        VALUES (
+            'Mahasiswa',
+            CONCAT(
+                CHOOSE((@i % 8) + 1, 'Adi', 'Budi', 'Citra', 'Dewi', 'Eka', 'Fajar', 'Gita', 'Hendra'),
+                ' ',
+                CHOOSE((@i % 6) + 1, 'Pratama', 'Sari', 'Wijaya', 'Lestari', 'Nugraha', 'Kusuma'),
+                ' ', @i
+            ),
+            CONCAT('0812', RIGHT('00000000' + CAST(10000000 + @i AS VARCHAR(20)), 8)),
+            CONCAT('202', 1 + (@i % 4), RIGHT('000' + CAST(@i AS VARCHAR(20)), 3)),
+            CHOOSE((@i % 3) + 1, 'Teknologi Informasi', 'Sistem Informasi', 'Informatika'),
+            2020 + (@i % 6),
+            NULL, NULL, NULL
+        );
+    END
+    ELSE
+    BEGIN
+        INSERT INTO anggota (jenis, nama, no_hp, nim, prodi, angkatan, nidn, unit, jabatan)
+        VALUES (
+            'Dosen',
+            CONCAT(
+                'Dr. ',
+                CHOOSE((@i % 8) + 1, 'Adi', 'Budi', 'Citra', 'Dewi', 'Eka', 'Fajar', 'Gita', 'Hendra'),
+                ' ',
+                CHOOSE((@i % 6) + 1, 'Pratama', 'Sari', 'Wijaya', 'Lestari', 'Nugraha', 'Kusuma'),
+                ' ', @i
+            ),
+            CONCAT('0813', RIGHT('00000000' + CAST(10000000 + @i AS VARCHAR(20)), 8)),
+            NULL, NULL, NULL,
+            CONCAT('0015', RIGHT('000000' + CAST(@i AS VARCHAR(20)), 6)),
+            CHOOSE((@i % 3) + 1, 'Prodi Informatika', 'Prodi Sistem Informasi', 'Prodi Teknologi Informasi'),
+            CHOOSE((@i % 4) + 1, 'Asisten Ahli', 'Lektor', 'Lektor Kepala', 'Guru Besar')
+        );
+    END
+    SET @i = @i + 1;
+END
 GO
 
--- Data koleksi
-INSERT INTO koleksi (kode, nama, jenis, stok, isbn, pengarang, penerbit, tahun_terbit, edisi, penulis, tahun, bidang_ilmu, pembimbing) VALUES
-('BK-101', 'Dasar Rekayasa Perangkat Lunak', 'Buku', 5, '9786021234567', 'Rizky Ananda', 'Pustaka Nusantara', 2022, 2, NULL, NULL, NULL, NULL),
-('BK-102', 'Jaringan Komputer Terapan', 'Buku', 4, '9786027654321', 'Dwi Cahyani', 'Media Informatika', 2024, 1, NULL, NULL, NULL, NULL),
-('BK-103', 'Basis Data Terdistribusi', 'Buku', 3, '9786234567890', 'Fajar Ramadhan', 'Informatika Press', 2023, 1, NULL, NULL, NULL, NULL),
-('SK-201', 'Klasifikasi Buku Perpustakaan Menggunakan Metode Naive Bayes', 'Skripsi', 2, NULL, NULL, NULL, NULL, NULL, 'Intan Permatasari', 2024, 'Informatika', 'Dr. Bambang Setiawan'),
-('SK-202', 'Sistem Rekomendasi Peminjaman Buku Berbasis Collaborative Filtering', 'Skripsi', 1, NULL, NULL, NULL, NULL, NULL, 'Aditya Nugraha', 2023, 'Sistem Informasi', 'Dr. Lestari Wulandari'),
-('SK-203', 'Analisis Kepuasan Pengguna Perpustakaan dengan Metode EUCS', 'Skripsi', 2, NULL, NULL, NULL, NULL, NULL, 'Melati Putri', 2025, 'Teknologi Informasi', 'Dr. Bambang Setiawan');
+DECLARE @i INT = 1;
+DECLARE @noBuku INT = 0;
+DECLARE @noSkripsi INT = 0;
+WHILE @i <= 120
+BEGIN
+    IF @i % 3 = 0
+    BEGIN
+        SET @noSkripsi = @noSkripsi + 1;
+        INSERT INTO koleksi (kode, nama, jenis, stok, penulis, tahun, bidang_ilmu, pembimbing)
+        VALUES (
+            CONCAT('SK-', RIGHT('000' + CAST(@noSkripsi AS VARCHAR(20)), 3)),
+            CONCAT(
+                'Analisis ',
+                CHOOSE((@noSkripsi % 6) + 1, 'Sistem Informasi', 'Basis Data', 'Jaringan Komputer',
+                    'Rekayasa Perangkat Lunak', 'Kecerdasan Buatan', 'Keamanan Informasi'),
+                ' ', @noSkripsi
+            ),
+            'Skripsi',
+            1 + (@noSkripsi % 4),
+            CONCAT(
+                CHOOSE((@noSkripsi % 6) + 1, 'Intan Permatasari', 'Aditya Nugraha', 'Melati Putri',
+                    'Rizky Ananda', 'Dwi Cahyani', 'Fajar Ramadhan'),
+                ' ', @noSkripsi
+            ),
+            2020 + (@noSkripsi % 7),
+            CHOOSE((@noSkripsi % 3) + 1, 'Informatika', 'Sistem Informasi', 'Teknologi Informasi'),
+            CHOOSE((@noSkripsi % 4) + 1, 'Dr. Bambang Setiawan', 'Dr. Lestari Wulandari',
+                'Dr. Hendra Wijaya', 'Prof. Agus Salim')
+        );
+    END
+    ELSE
+    BEGIN
+        SET @noBuku = @noBuku + 1;
+        INSERT INTO koleksi (kode, nama, jenis, stok, isbn, pengarang, penerbit, tahun_terbit, edisi)
+        VALUES (
+            CONCAT('BK-', RIGHT('000' + CAST(@noBuku AS VARCHAR(20)), 3)),
+            CONCAT(
+                'Dasar ',
+                CHOOSE((@noBuku % 6) + 1, 'Sistem Informasi', 'Basis Data', 'Jaringan Komputer',
+                    'Rekayasa Perangkat Lunak', 'Kecerdasan Buatan', 'Keamanan Informasi'),
+                ' ', @noBuku
+            ),
+            'Buku',
+            3 + (@noBuku % 8),
+            CONCAT('978602', RIGHT('0000000' + CAST(1000000 + @noBuku AS VARCHAR(20)), 7)),
+            CHOOSE((@noBuku % 6) + 1, 'Rizky Ananda', 'Dwi Cahyani', 'Fajar Ramadhan',
+                'Intan Permatasari', 'Aditya Nugraha', 'Melati Putri'),
+            CHOOSE((@noBuku % 4) + 1, 'Pustaka Nusantara', 'Media Informatika',
+                'Informatika Press', 'Andi Offset'),
+            2018 + (@noBuku % 8),
+            1 + (@noBuku % 3)
+        );
+    END
+    SET @i = @i + 1;
+END
 GO
 
--- Data peminjaman
-INSERT INTO peminjaman (no_peminjaman, tanggal, id_anggota, id_petugas, status) VALUES
-('PJM-2026-101', '2026-12-01', 1, 1, 'DIKEMBALIKAN'),
-('PJM-2026-102', '2026-12-01', 2, 1, 'DIKEMBALIKAN'),
-('PJM-2026-103', '2026-12-18', 3, 2, 'DIPINJAM');
+DECLARE @i INT = 1;
+DECLARE @idPjm INT;
+DECLARE @idAnggota INT;
+DECLARE @idPetugas INT;
+DECLARE @tanggal DATE;
+DECLARE @status VARCHAR(20);
+DECLARE @jenisAnggota VARCHAR(20);
+DECLARE @lamaPinjam INT;
+DECLARE @idKoleksi INT;
+DECLARE @jenisKoleksi VARCHAR(20);
+DECLARE @jumlah INT;
+DECLARE @tglKembali DATE;
+DECLARE @terlambat INT;
+DECLARE @denda INT;
+DECLARE @d INT;
+
+WHILE @i <= 80
+BEGIN
+    SET @status = CASE WHEN @i % 4 = 0 THEN 'DIPINJAM' ELSE 'DIKEMBALIKAN' END;
+    SET @tanggal = DATEADD(DAY, @i % 90, '2026-09-01');
+    SET @idAnggota = 1 + ((@i * 7) % 150);
+    SET @idPetugas = 1 + (@i % 5);
+
+    INSERT INTO peminjaman (no_peminjaman, tanggal, id_anggota, id_petugas, status)
+    VALUES (
+        CONCAT('PJM-2026-', RIGHT('000' + CAST(@i AS VARCHAR(20)), 3)),
+        @tanggal, @idAnggota, @idPetugas, @status
+    );
+    SET @idPjm = SCOPE_IDENTITY();
+
+    SELECT @jenisAnggota = jenis FROM anggota WHERE id_anggota = @idAnggota;
+    SET @lamaPinjam = CASE WHEN @jenisAnggota = 'Dosen' THEN 14 ELSE 7 END;
+
+    IF @status = 'DIKEMBALIKAN'
+    BEGIN
+        SET @tglKembali = DATEADD(DAY, @lamaPinjam + 1 + (@i % 12), @tanggal);
+        SET @d = 1;
+        WHILE @d <= 2
+        BEGIN
+            SET @idKoleksi = 1 + ((@i * 5 + @d * 17) % 120);
+            SET @jumlah = 1 + ((@i + @d) % 2);
+            SELECT @jenisKoleksi = jenis FROM koleksi WHERE id_koleksi = @idKoleksi;
+            SET @terlambat = DATEDIFF(DAY, DATEADD(DAY, @lamaPinjam, @tanggal), @tglKembali);
+            IF @terlambat < 0
+            BEGIN
+                SET @terlambat = 0;
+            END
+            SET @denda = @terlambat * @jumlah
+                * CASE WHEN @jenisKoleksi = 'Skripsi' THEN 3500 ELSE 1000 END;
+
+            INSERT INTO detail_peminjaman (id_peminjaman, id_koleksi, jumlah, tgl_kembali, denda)
+            VALUES (@idPjm, @idKoleksi, @jumlah, @tglKembali, @denda);
+
+            SET @d = @d + 1;
+        END
+    END
+    ELSE
+    BEGIN
+        SET @idKoleksi = 1 + ((@i * 7) % 120);
+        INSERT INTO detail_peminjaman (id_peminjaman, id_koleksi, jumlah, tgl_kembali, denda)
+        VALUES (@idPjm, @idKoleksi, 1, NULL, 0);
+    END
+
+    SET @i = @i + 1;
+END
 GO
 
-INSERT INTO detail_peminjaman (id_peminjaman, id_koleksi, jumlah, tgl_kembali, denda) VALUES
-(1, 1, 2, '2026-12-11', 6000),
-(1, 4, 1, '2026-12-11', 10500),
-(2, 2, 1, '2026-12-17', 2000),
-(3, 3, 1, NULL, 0),
-(3, 5, 1, NULL, 0);
+SELECT 'petugas' AS tabel, COUNT(*) AS jumlah FROM petugas
+UNION ALL SELECT 'anggota', COUNT(*) FROM anggota
+UNION ALL SELECT 'koleksi', COUNT(*) FROM koleksi
+UNION ALL SELECT 'peminjaman', COUNT(*) FROM peminjaman
+UNION ALL SELECT 'detail_peminjaman', COUNT(*) FROM detail_peminjaman;
 GO
