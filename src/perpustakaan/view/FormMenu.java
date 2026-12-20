@@ -1,12 +1,14 @@
 package perpustakaan.view;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
-import java.awt.Cursor;
 import java.awt.Dimension;
-import java.awt.Font;
+import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.Insets;
+import java.util.concurrent.ExecutionException;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -14,176 +16,331 @@ import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.SwingConstants;
+import javax.swing.SwingWorker;
 
+import perpustakaan.dao.AnggotaDao;
+import perpustakaan.dao.KoleksiDao;
 import perpustakaan.model.pengguna.Petugas;
 
 public class FormMenu extends JFrame {
-    private final Petugas petugas;
     private JButton btnAnggota;
     private JButton btnKoleksi;
     private JButton btnKeluar;
-    private JButton btnBukaAnggota;
-    private JButton btnBukaKoleksi;
+    private JLabel lblJumlahAnggota;
+    private JLabel lblKeteranganAnggota;
+    private JLabel lblJumlahKoleksi;
+    private JLabel lblKeteranganKoleksi;
+
+    private final Petugas petugas;
 
     public FormMenu(Petugas petugas) {
         this.petugas = petugas;
         setTitle("Perpustakaan Prodi");
-        setSize(920, 600);
-        setMinimumSize(new Dimension(820, 520));
+        setSize(1120, 720);
+        setMinimumSize(new Dimension(960, 620));
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         initComponents();
+        muatRingkasan();
     }
 
     private void initComponents() {
         setLayout(new BorderLayout());
-        getContentPane().setBackground(new Color(0xF4F6F8));
+        getContentPane().setBackground(Tema.ABU_LATAR);
 
-        JPanel panelHeader = new JPanel(new BorderLayout());
-        panelHeader.setBackground(new Color(0x1F3A5F));
-        panelHeader.setBorder(BorderFactory.createEmptyBorder(16, 22, 16, 22));
+        add(buatHeader(), BorderLayout.NORTH);
 
-        JPanel panelJudul = new JPanel(new GridLayout(2, 1, 0, 2));
+        JPanel konten = new JPanel(new BorderLayout(0, 16));
+        konten.setBackground(Tema.ABU_LATAR);
+        konten.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
+
+        JPanel panelJudul = new JPanel();
         panelJudul.setOpaque(false);
+        panelJudul.setLayout(new BoxLayout(panelJudul, BoxLayout.Y_AXIS));
 
-        JLabel lblJudul = new JLabel("Perpustakaan Prodi");
-        lblJudul.setFont(new Font("SansSerif", Font.BOLD, 20));
-        lblJudul.setForeground(Color.WHITE);
-
-        JLabel lblSub = new JLabel("Sistem Perpustakaan Program Studi");
-        lblSub.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        lblSub.setForeground(new Color(0xD6DCE4));
-
-        panelJudul.add(lblJudul);
-        panelJudul.add(lblSub);
-
-        JLabel lblPetugas = new JLabel("Petugas: " + petugas.getNama());
-        lblPetugas.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        lblPetugas.setForeground(Color.WHITE);
-
-        panelHeader.add(panelJudul, BorderLayout.WEST);
-        panelHeader.add(lblPetugas, BorderLayout.EAST);
-        add(panelHeader, BorderLayout.NORTH);
-
-        JPanel panelSidebar = new JPanel();
-        panelSidebar.setBackground(new Color(0x1F3A5F));
-        panelSidebar.setBorder(BorderFactory.createEmptyBorder(18, 14, 18, 14));
-        panelSidebar.setLayout(new BoxLayout(panelSidebar, BoxLayout.Y_AXIS));
-        panelSidebar.setPreferredSize(new Dimension(210, 0));
-
-        JLabel lblMenu = new JLabel("MENU");
-        lblMenu.setFont(new Font("SansSerif", Font.BOLD, 11));
-        lblMenu.setForeground(new Color(0xD6DCE4));
+        JLabel lblMenu = new JLabel("Menu Utama");
+        lblMenu.setFont(Tema.FONT_JUDUL_BESAR);
+        lblMenu.setForeground(Tema.BIRU_TUA);
         lblMenu.setAlignmentX(Component.LEFT_ALIGNMENT);
-        panelSidebar.add(lblMenu);
-        panelSidebar.add(Box.createRigidArea(new Dimension(0, 10)));
 
-        btnAnggota = new JButton("Data Anggota");
-        btnAnggota.setFont(new Font("SansSerif", Font.BOLD, 13));
-        btnAnggota.setBackground(new Color(0xF4F6F8));
-        btnAnggota.setForeground(new Color(0x1F3A5F));
-        btnAnggota.setFocusPainted(false);
-        btnAnggota.setHorizontalAlignment(SwingConstants.LEFT);
-        btnAnggota.setAlignmentX(Component.LEFT_ALIGNMENT);
-        btnAnggota.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
-        btnAnggota.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
-        btnAnggota.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        panelSidebar.add(btnAnggota);
-        panelSidebar.add(Box.createRigidArea(new Dimension(0, 8)));
+        JLabel lblKeterangan = new JLabel("Pilih modul untuk mengelola data perpustakaan prodi.");
+        lblKeterangan.setFont(Tema.FONT_ISIAN);
+        lblKeterangan.setForeground(Tema.TEKS_SEKUNDER);
+        lblKeterangan.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        btnKoleksi = new JButton("Data Koleksi");
-        btnKoleksi.setFont(new Font("SansSerif", Font.BOLD, 13));
-        btnKoleksi.setBackground(new Color(0xF4F6F8));
-        btnKoleksi.setForeground(new Color(0x1F3A5F));
-        btnKoleksi.setFocusPainted(false);
-        btnKoleksi.setHorizontalAlignment(SwingConstants.LEFT);
-        btnKoleksi.setAlignmentX(Component.LEFT_ALIGNMENT);
-        btnKoleksi.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
-        btnKoleksi.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
-        btnKoleksi.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        panelSidebar.add(btnKoleksi);
+        panelJudul.add(lblMenu);
+        panelJudul.add(Box.createVerticalStrut(4));
+        panelJudul.add(lblKeterangan);
+        konten.add(panelJudul, BorderLayout.NORTH);
+        konten.add(buatGridBento(), BorderLayout.CENTER);
+        add(konten, BorderLayout.CENTER);
+    }
 
-        panelSidebar.add(Box.createVerticalGlue());
+    private JPanel buatHeader() {
+        JPanel header = new JPanel(new BorderLayout(16, 0));
+        header.setBackground(Tema.PUTIH);
+        header.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, Tema.GARIS_LEMBUT),
+                BorderFactory.createEmptyBorder(12, 24, 12, 24)));
 
-        btnKeluar = new JButton("Keluar");
-        btnKeluar.setFont(new Font("SansSerif", Font.BOLD, 13));
-        btnKeluar.setBackground(new Color(0x1F3A5F));
-        btnKeluar.setForeground(Color.WHITE);
-        btnKeluar.setFocusPainted(false);
-        btnKeluar.setHorizontalAlignment(SwingConstants.LEFT);
-        btnKeluar.setAlignmentX(Component.LEFT_ALIGNMENT);
-        btnKeluar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
-        btnKeluar.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(0xD6DCE4)),
-                BorderFactory.createEmptyBorder(9, 12, 9, 12)));
-        btnKeluar.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        panelSidebar.add(btnKeluar);
+        JPanel panelMerek = new JPanel();
+        panelMerek.setOpaque(false);
+        panelMerek.setLayout(new BoxLayout(panelMerek, BoxLayout.Y_AXIS));
 
-        add(panelSidebar, BorderLayout.WEST);
+        JLabel lblMerek = new JLabel("Perpustakaan Prodi");
+        lblMerek.setFont(Tema.FONT_BRAND);
+        lblMerek.setForeground(Tema.BIRU_TUA);
+        lblMerek.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JPanel panelKonten = new JPanel(new BorderLayout());
-        panelKonten.setBackground(new Color(0xF4F6F8));
-        panelKonten.setBorder(BorderFactory.createEmptyBorder(26, 28, 26, 28));
+        JLabel lblSubMerek = new JLabel("Sistem Perpustakaan Program Studi");
+        lblSubMerek.setFont(Tema.FONT_KECIL);
+        lblSubMerek.setForeground(Tema.TEKS_SEKUNDER);
+        lblSubMerek.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JPanel panelKartu = new JPanel();
-        panelKartu.setBackground(Color.WHITE);
-        panelKartu.setLayout(new BoxLayout(panelKartu, BoxLayout.Y_AXIS));
-        panelKartu.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(0xD6DCE4)),
-                BorderFactory.createEmptyBorder(24, 26, 24, 26)));
+        panelMerek.add(lblMerek);
+        panelMerek.add(Box.createVerticalStrut(2));
+        panelMerek.add(lblSubMerek);
 
-        JLabel lblKartuJudul = new JLabel("Menu Utama");
-        lblKartuJudul.setFont(new Font("SansSerif", Font.BOLD, 20));
-        lblKartuJudul.setForeground(new Color(0x1F3A5F));
-        lblKartuJudul.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JPanel panelKanan = new JPanel(new FlowLayout(FlowLayout.RIGHT, 14, 0));
+        panelKanan.setOpaque(false);
 
-        JLabel lblKartuIsi = new JLabel("Kelola data anggota dan koleksi perpustakaan prodi.");
-        lblKartuIsi.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        lblKartuIsi.setForeground(new Color(0x4B5563));
-        lblKartuIsi.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JPanel panelPetugas = new JPanel(new GridLayout(2, 1, 0, 1));
+        panelPetugas.setOpaque(false);
 
-        btnBukaAnggota = new JButton("Buka Data Anggota");
-        btnBukaAnggota.setFont(new Font("SansSerif", Font.BOLD, 13));
-        btnBukaAnggota.setBackground(new Color(0xB45309));
-        btnBukaAnggota.setForeground(Color.WHITE);
-        btnBukaAnggota.setFocusPainted(false);
-        btnBukaAnggota.setAlignmentX(Component.LEFT_ALIGNMENT);
-        btnBukaAnggota.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 16));
-        btnBukaAnggota.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        JLabel lblLabelPetugas = new JLabel("Petugas");
+        lblLabelPetugas.setFont(Tema.FONT_KECIL);
+        lblLabelPetugas.setForeground(Tema.TEKS_SEKUNDER);
+        lblLabelPetugas.setHorizontalAlignment(JLabel.RIGHT);
 
-        btnBukaKoleksi = new JButton("Buka Data Koleksi");
-        btnBukaKoleksi.setFont(new Font("SansSerif", Font.BOLD, 13));
-        btnBukaKoleksi.setBackground(new Color(0xB45309));
-        btnBukaKoleksi.setForeground(Color.WHITE);
-        btnBukaKoleksi.setFocusPainted(false);
-        btnBukaKoleksi.setAlignmentX(Component.LEFT_ALIGNMENT);
-        btnBukaKoleksi.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 16));
-        btnBukaKoleksi.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        JLabel lblNamaPetugas = new JLabel(petugas.getNama());
+        lblNamaPetugas.setFont(Tema.FONT_TOMBOL_KECIL);
+        lblNamaPetugas.setForeground(Tema.BIRU_TUA);
+        lblNamaPetugas.setHorizontalAlignment(JLabel.RIGHT);
 
-        panelKartu.add(lblKartuJudul);
-        panelKartu.add(Box.createRigidArea(new Dimension(0, 6)));
-        panelKartu.add(lblKartuIsi);
-        panelKartu.add(Box.createRigidArea(new Dimension(0, 20)));
-        panelKartu.add(btnBukaAnggota);
-        panelKartu.add(Box.createRigidArea(new Dimension(0, 10)));
-        panelKartu.add(btnBukaKoleksi);
+        panelPetugas.add(lblLabelPetugas);
+        panelPetugas.add(lblNamaPetugas);
 
-        panelKonten.add(panelKartu, BorderLayout.NORTH);
-        add(panelKonten, BorderLayout.CENTER);
-
-        btnAnggota.addActionListener(e -> bukaFormAnggota());
-        btnKoleksi.addActionListener(e -> bukaFormKoleksi());
-        btnBukaAnggota.addActionListener(e -> bukaFormAnggota());
-        btnBukaKoleksi.addActionListener(e -> bukaFormKoleksi());
+        btnKeluar = Tema.tombolSekunder("Keluar");
         btnKeluar.addActionListener(e -> keluar());
+
+        panelKanan.add(panelPetugas);
+        panelKanan.add(btnKeluar);
+
+        header.add(panelMerek, BorderLayout.WEST);
+        header.add(panelKanan, BorderLayout.EAST);
+        return header;
+    }
+
+    private JPanel buatGridBento() {
+        lblJumlahAnggota = new JLabel("--");
+        lblKeteranganAnggota = new JLabel("Memuat data...");
+        lblJumlahKoleksi = new JLabel("--");
+        lblKeteranganKoleksi = new JLabel("Memuat data...");
+
+        JPanel grid = new JPanel(new GridBagLayout());
+        grid.setOpaque(false);
+
+        GridBagConstraints kiri = new GridBagConstraints();
+        kiri.gridx = 0;
+        kiri.gridy = 0;
+        kiri.weightx = 0.5;
+        kiri.weighty = 1.0;
+        kiri.fill = GridBagConstraints.BOTH;
+        kiri.insets = new Insets(0, 0, 0, 8);
+        grid.add(buatKartuAnggota(), kiri);
+
+        JPanel kolomKanan = new JPanel(new GridBagLayout());
+        kolomKanan.setOpaque(false);
+
+        GridBagConstraints atas = new GridBagConstraints();
+        atas.gridx = 0;
+        atas.gridy = 0;
+        atas.weightx = 1.0;
+        atas.weighty = 0.5;
+        atas.fill = GridBagConstraints.BOTH;
+        atas.insets = new Insets(0, 0, 8, 0);
+        kolomKanan.add(buatKartuKoleksi(), atas);
+
+        JPanel barisBawah = new JPanel(new GridLayout(1, 2, 16, 0));
+        barisBawah.setOpaque(false);
+        barisBawah.add(buatKartuAngka("Anggota", lblJumlahAnggota, lblKeteranganAnggota));
+        barisBawah.add(buatKartuAngka("Koleksi", lblJumlahKoleksi, lblKeteranganKoleksi));
+
+        GridBagConstraints bawah = new GridBagConstraints();
+        bawah.gridx = 0;
+        bawah.gridy = 1;
+        bawah.weightx = 1.0;
+        bawah.weighty = 0.5;
+        bawah.fill = GridBagConstraints.BOTH;
+        bawah.insets = new Insets(8, 0, 0, 0);
+        kolomKanan.add(barisBawah, bawah);
+
+        GridBagConstraints kanan = new GridBagConstraints();
+        kanan.gridx = 1;
+        kanan.gridy = 0;
+        kanan.weightx = 0.5;
+        kanan.weighty = 1.0;
+        kanan.fill = GridBagConstraints.BOTH;
+        kanan.insets = new Insets(0, 8, 0, 0);
+        grid.add(kolomKanan, kanan);
+        return grid;
+    }
+
+    private JPanel buatKartuAnggota() {
+        JPanel kartu = Tema.kartu(Tema.BIRU_LEMBUT, Tema.GARIS_BIRU, 18, 28);
+        kartu.setLayout(new BorderLayout(0, 18));
+
+        JPanel panelTeks = new JPanel();
+        panelTeks.setOpaque(false);
+        panelTeks.setLayout(new BoxLayout(panelTeks, BoxLayout.Y_AXIS));
+
+        JLabel lblKategori = new JLabel("Modul Anggota");
+        lblKategori.setFont(Tema.FONT_TOMBOL_KECIL);
+        lblKategori.setForeground(Tema.BIRU_TUA);
+        lblKategori.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblJudul = new JLabel("Data Anggota");
+        lblJudul.setFont(Tema.FONT_KARTU_BESAR);
+        lblJudul.setForeground(Tema.BIRU_TUA);
+        lblJudul.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblDeskripsi = new JLabel("Kelola data mahasiswa dan dosen program studi.");
+        lblDeskripsi.setFont(Tema.FONT_ISIAN);
+        lblDeskripsi.setForeground(Tema.TEKS_SEKUNDER);
+        lblDeskripsi.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        panelTeks.add(lblKategori);
+        panelTeks.add(Box.createVerticalStrut(8));
+        panelTeks.add(lblJudul);
+        panelTeks.add(Box.createVerticalStrut(10));
+        panelTeks.add(lblDeskripsi);
+
+        JPanel panelTombol = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        panelTombol.setOpaque(false);
+        btnAnggota = Tema.tombolNavy("Buka Data Anggota");
+        btnAnggota.addActionListener(e -> bukaFormAnggota());
+        panelTombol.add(btnAnggota);
+
+        kartu.add(panelTeks, BorderLayout.CENTER);
+        kartu.add(panelTombol, BorderLayout.SOUTH);
+        return kartu;
+    }
+
+    private JPanel buatKartuKoleksi() {
+        JPanel kartu = Tema.kartuPutih(24);
+        kartu.setLayout(new BorderLayout(0, 14));
+
+        JPanel panelTeks = new JPanel();
+        panelTeks.setOpaque(false);
+        panelTeks.setLayout(new BoxLayout(panelTeks, BoxLayout.Y_AXIS));
+
+        JLabel lblKategori = new JLabel("Modul Koleksi");
+        lblKategori.setFont(Tema.FONT_TOMBOL_KECIL);
+        lblKategori.setForeground(Tema.BIRU_TUA);
+        lblKategori.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblJudul = new JLabel("Data Koleksi");
+        lblJudul.setFont(Tema.FONT_KARTU);
+        lblJudul.setForeground(Tema.BIRU_TUA);
+        lblJudul.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblDeskripsi = new JLabel("Kelola buku dan skripsi perpustakaan.");
+        lblDeskripsi.setFont(Tema.FONT_ISIAN);
+        lblDeskripsi.setForeground(Tema.TEKS_SEKUNDER);
+        lblDeskripsi.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        panelTeks.add(lblKategori);
+        panelTeks.add(Box.createVerticalStrut(4));
+        panelTeks.add(lblJudul);
+        panelTeks.add(Box.createVerticalStrut(6));
+        panelTeks.add(lblDeskripsi);
+
+        JPanel panelTombol = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        panelTombol.setOpaque(false);
+        btnKoleksi = Tema.tombolSekunder("Buka Data Koleksi");
+        btnKoleksi.addActionListener(e -> bukaFormKoleksi());
+        panelTombol.add(btnKoleksi);
+
+        kartu.add(panelTeks, BorderLayout.CENTER);
+        kartu.add(panelTombol, BorderLayout.SOUTH);
+        return kartu;
+    }
+
+    private JPanel buatKartuAngka(String judul, JLabel lblJumlah, JLabel lblKeterangan) {
+        JPanel kartu = Tema.kartu(Tema.KREM, Tema.GARIS_KREM, 16, 20);
+        kartu.setLayout(new BorderLayout(0, 4));
+
+        JLabel lblJudul = new JLabel(judul);
+        lblJudul.setFont(Tema.FONT_TOMBOL_KECIL);
+        lblJudul.setForeground(Tema.TEKS_SEKUNDER);
+
+        lblJumlah.setFont(Tema.FONT_ANGKA);
+        lblJumlah.setForeground(Tema.BIRU_TUA);
+
+        lblKeterangan.setFont(Tema.FONT_KECIL);
+        lblKeterangan.setForeground(Tema.TEKS_SEKUNDER);
+
+        kartu.add(lblJudul, BorderLayout.NORTH);
+        kartu.add(lblJumlah, BorderLayout.CENTER);
+        kartu.add(lblKeterangan, BorderLayout.SOUTH);
+        return kartu;
+    }
+
+    private void muatRingkasan() {
+        lblJumlahAnggota.setText("--");
+        lblJumlahKoleksi.setText("--");
+        lblKeteranganAnggota.setText("Memuat data...");
+        lblKeteranganKoleksi.setText("Memuat data...");
+        lblKeteranganAnggota.setForeground(Tema.TEKS_SEKUNDER);
+        lblKeteranganKoleksi.setForeground(Tema.TEKS_SEKUNDER);
+
+        new SwingWorker<int[], Void>() {
+            @Override
+            protected int[] doInBackground() throws Exception {
+                return new int[]{
+                        new AnggotaDao().hitungSemua(),
+                        new KoleksiDao().hitungSemua()
+                };
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    int[] hasil = get();
+                    lblJumlahAnggota.setText(String.valueOf(hasil[0]));
+                    lblJumlahKoleksi.setText(String.valueOf(hasil[1]));
+                    lblKeteranganAnggota.setText("Total anggota terdaftar");
+                    lblKeteranganKoleksi.setText("Total koleksi tersedia");
+                    lblKeteranganAnggota.setForeground(Tema.TEKS_SEKUNDER);
+                    lblKeteranganKoleksi.setForeground(Tema.TEKS_SEKUNDER);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    tampilkanRingkasanGagal();
+                } catch (ExecutionException e) {
+                    tampilkanRingkasanGagal();
+                }
+            }
+        }.execute();
+    }
+
+    private void tampilkanRingkasanGagal() {
+        lblJumlahAnggota.setText("--");
+        lblJumlahKoleksi.setText("--");
+        lblKeteranganAnggota.setText("<html>Gagal memuat data.<br>Periksa koneksi database.</html>");
+        lblKeteranganKoleksi.setText("<html>Gagal memuat data.<br>Periksa koneksi database.</html>");
+        lblKeteranganAnggota.setForeground(Tema.MERAH);
+        lblKeteranganKoleksi.setForeground(Tema.MERAH);
+        lblKeteranganAnggota.setToolTipText("Ringkasan tidak tersedia. Menu tetap dapat digunakan.");
+        lblKeteranganKoleksi.setToolTipText("Ringkasan tidak tersedia. Menu tetap dapat digunakan.");
     }
 
     private void bukaFormAnggota() {
+        dispose();
         new FormAnggota(petugas).setVisible(true);
     }
 
     private void bukaFormKoleksi() {
+        dispose();
         new FormKoleksi(petugas).setVisible(true);
     }
 

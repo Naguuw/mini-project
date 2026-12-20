@@ -2,12 +2,8 @@ package perpustakaan.view;
 
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
@@ -16,6 +12,8 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -28,7 +26,6 @@ import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
-import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 import perpustakaan.dao.KoleksiDao;
@@ -74,8 +71,8 @@ public class FormKoleksi extends JFrame {
     public FormKoleksi(Petugas petugas) {
         this.petugas = petugas;
         setTitle("Data Koleksi - Perpustakaan Prodi");
-        setSize(1180, 800);
-        setMinimumSize(new Dimension(1060, 720));
+        setSize(1240, 800);
+        setMinimumSize(new Dimension(1100, 710));
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
         initComponents();
@@ -85,32 +82,38 @@ public class FormKoleksi extends JFrame {
 
     private void initComponents() {
         setLayout(new BorderLayout());
-        getContentPane().setBackground(new Color(0xF4F6F8));
+        getContentPane().setBackground(Tema.ABU_LATAR);
+        add(buatHeaderAtas(), BorderLayout.NORTH);
 
-        JPanel panelHeader = new JPanel(new BorderLayout());
-        panelHeader.setBackground(new Color(0x1F3A5F));
-        panelHeader.setBorder(BorderFactory.createEmptyBorder(16, 22, 16, 22));
+        JPanel konten = new JPanel(new BorderLayout(0, 14));
+        konten.setBackground(Tema.ABU_LATAR);
+        konten.setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
+
+        JPanel panelJudul = new JPanel();
+        panelJudul.setOpaque(false);
+        panelJudul.setLayout(new BoxLayout(panelJudul, BoxLayout.Y_AXIS));
 
         JLabel lblJudul = new JLabel("Data Koleksi");
-        lblJudul.setFont(new Font("SansSerif", Font.BOLD, 20));
-        lblJudul.setForeground(Color.WHITE);
+        lblJudul.setFont(Tema.FONT_JUDUL_BESAR);
+        lblJudul.setForeground(Tema.BIRU_TUA);
+        lblJudul.setAlignmentX(LEFT_ALIGNMENT);
 
-        JLabel lblPetugas = new JLabel("Petugas: " + petugas.getNama());
-        lblPetugas.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        lblPetugas.setForeground(new Color(0xD6DCE4));
+        JLabel lblSubJudul = new JLabel("Kelola buku dan skripsi perpustakaan prodi.");
+        lblSubJudul.setFont(Tema.FONT_ISIAN);
+        lblSubJudul.setForeground(Tema.TEKS_SEKUNDER);
+        lblSubJudul.setAlignmentX(LEFT_ALIGNMENT);
 
-        panelHeader.add(lblJudul, BorderLayout.WEST);
-        panelHeader.add(lblPetugas, BorderLayout.EAST);
-        add(panelHeader, BorderLayout.NORTH);
+        panelJudul.add(lblJudul);
+        panelJudul.add(Box.createVerticalStrut(4));
+        panelJudul.add(lblSubJudul);
+        konten.add(panelJudul, BorderLayout.NORTH);
 
-        JPanel panelIsi = new JPanel(new BorderLayout(0, 12));
-        panelIsi.setBackground(new Color(0xF4F6F8));
-        panelIsi.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
-
-        panelIsi.add(buatPanelCari(), BorderLayout.NORTH);
-        panelIsi.add(buatPanelTabel(), BorderLayout.CENTER);
-        panelIsi.add(buatPanelForm(), BorderLayout.SOUTH);
-        add(panelIsi, BorderLayout.CENTER);
+        JPanel panelUtama = new JPanel(new BorderLayout(0, 14));
+        panelUtama.setOpaque(false);
+        panelUtama.add(buatPanelTabel(), BorderLayout.CENTER);
+        panelUtama.add(buatPanelForm(), BorderLayout.SOUTH);
+        konten.add(panelUtama, BorderLayout.CENTER);
+        add(konten, BorderLayout.CENTER);
 
         btnCari.addActionListener(e -> muatData(txtCari.getText()));
         txtCari.addActionListener(e -> muatData(txtCari.getText()));
@@ -136,44 +139,72 @@ public class FormKoleksi extends JFrame {
         });
 
         getRootPane().setDefaultButton(btnSimpan);
-        getRootPane().registerKeyboardAction(e -> dispose(),
+        getRootPane().registerKeyboardAction(e -> kembaliKeMenu(),
                 KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
                 JComponent.WHEN_IN_FOCUSED_WINDOW);
     }
 
-    private JPanel buatPanelCari() {
-        JPanel panelCari = new JPanel(new BorderLayout(8, 0));
-        panelCari.setBackground(Color.WHITE);
-        panelCari.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(0xD6DCE4)),
-                BorderFactory.createEmptyBorder(12, 14, 12, 14)));
+    private JPanel buatHeaderAtas() {
+        JPanel header = new JPanel(new BorderLayout(14, 0));
+        header.setBackground(Tema.PUTIH);
+        header.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, Tema.GARIS_LEMBUT),
+                BorderFactory.createEmptyBorder(10, 24, 10, 24)));
+
+        JPanel panelKiri = new JPanel(new FlowLayout(FlowLayout.LEFT, 14, 0));
+        panelKiri.setOpaque(false);
+
+        JButton btnKembali = Tema.tombolSekunder("Kembali ke Menu");
+        btnKembali.addActionListener(e -> kembaliKeMenu());
+
+        JLabel lblMerek = new JLabel("Perpustakaan Prodi");
+        lblMerek.setFont(Tema.FONT_TOMBOL_KECIL);
+        lblMerek.setForeground(Tema.BIRU_TUA);
+
+        panelKiri.add(btnKembali);
+        panelKiri.add(lblMerek);
+
+        JLabel lblPetugas = new JLabel("Petugas: " + petugas.getNama());
+        lblPetugas.setFont(Tema.FONT_LABEL);
+        lblPetugas.setForeground(Tema.TEKS_SEKUNDER);
+
+        header.add(panelKiri, BorderLayout.WEST);
+        header.add(lblPetugas, BorderLayout.EAST);
+        return header;
+    }
+
+    private JPanel buatPanelTabel() {
+        JPanel panelTabel = Tema.kartuPutih(16);
+        panelTabel.setLayout(new BorderLayout(0, 10));
+
+        JPanel panelCari = new JPanel(new BorderLayout(12, 0));
+        panelCari.setOpaque(false);
 
         JPanel panelKataKunci = new JPanel(new BorderLayout(0, 4));
         panelKataKunci.setOpaque(false);
 
         JLabel lblCari = new JLabel("Cari kode atau nama koleksi");
-        lblCari.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        lblCari.setForeground(new Color(0x4B5563));
+        lblCari.setFont(Tema.FONT_LABEL);
+        lblCari.setForeground(Tema.TEKS_SEKUNDER);
 
-        txtCari = buatField();
+        txtCari = Tema.buatField();
+        lblCari.setLabelFor(txtCari);
         panelKataKunci.add(lblCari, BorderLayout.NORTH);
         panelKataKunci.add(txtCari, BorderLayout.CENTER);
 
         JPanel panelTombolCari = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         panelTombolCari.setOpaque(false);
-        panelTombolCari.setBorder(BorderFactory.createEmptyBorder(18, 0, 0, 0));
+        panelTombolCari.setBorder(BorderFactory.createEmptyBorder(19, 0, 0, 0));
 
-        btnCari = buatTombol("Cari", new Color(0x1F3A5F));
-        btnTampilSemua = buatTombol("Tampilkan Semua", new Color(0x4B5563));
+        btnCari = Tema.tombolNavy("Cari");
+        btnTampilSemua = Tema.tombolSekunder("Tampilkan Semua");
         panelTombolCari.add(btnCari);
         panelTombolCari.add(btnTampilSemua);
 
         panelCari.add(panelKataKunci, BorderLayout.CENTER);
         panelCari.add(panelTombolCari, BorderLayout.EAST);
-        return panelCari;
-    }
+        panelTabel.add(panelCari, BorderLayout.NORTH);
 
-    private JScrollPane buatPanelTabel() {
         modelTabel = new DefaultTableModel(
                 new Object[]{"ID", "Kode", "Jenis", "Nama", "Stok", "Pengarang / Penulis",
                         "Penerbit / Bidang Ilmu", "Tahun", "Denda / Hari", "Keterangan"}, 0) {
@@ -184,91 +215,60 @@ public class FormKoleksi extends JFrame {
         };
 
         tblKoleksi = new JTable(modelTabel);
-        tblKoleksi.setRowHeight(28);
-        tblKoleksi.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        Tema.gayaTabel(tblKoleksi);
         tblKoleksi.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        tblKoleksi.setGridColor(new Color(0xD6DCE4));
-        tblKoleksi.setShowGrid(true);
-        tblKoleksi.setFillsViewportHeight(true);
         tblKoleksi.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
-        tblKoleksi.getTableHeader().setReorderingAllowed(false);
-        tblKoleksi.getTableHeader().setPreferredSize(new Dimension(0, 32));
-        tblKoleksi.getTableHeader().setFont(new Font("SansSerif", Font.BOLD, 12));
-        tblKoleksi.getTableHeader().setDefaultRenderer(new DefaultTableCellRenderer() {
-            @Override
-            public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
-                    boolean hasFocus, int row, int column) {
-                Component komponen = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
-                komponen.setBackground(new Color(0x1F3A5F));
-                komponen.setForeground(Color.WHITE);
-                komponen.setFont(new Font("SansSerif", Font.BOLD, 12));
-                setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
-                return komponen;
-            }
-        });
-        tblKoleksi.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
-            @Override
-            public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
-                    boolean hasFocus, int row, int column) {
-                Component komponen = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
-                if (isSelected) {
-                    komponen.setBackground(new Color(0xD8E2EE));
-                    komponen.setForeground(new Color(0x1B2430));
-                } else {
-                    komponen.setBackground(row % 2 == 0 ? Color.WHITE : new Color(0xF4F6F8));
-                    komponen.setForeground(new Color(0x1B2430));
-                }
-                setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
-                return komponen;
-            }
-        });
-
         tblKoleksi.getColumnModel().getColumn(0).setPreferredWidth(45);
         tblKoleksi.getColumnModel().getColumn(1).setPreferredWidth(80);
         tblKoleksi.getColumnModel().getColumn(2).setPreferredWidth(75);
-        tblKoleksi.getColumnModel().getColumn(3).setPreferredWidth(190);
-        tblKoleksi.getColumnModel().getColumn(4).setPreferredWidth(50);
+        tblKoleksi.getColumnModel().getColumn(3).setPreferredWidth(180);
+        tblKoleksi.getColumnModel().getColumn(4).setPreferredWidth(55);
         tblKoleksi.getColumnModel().getColumn(5).setPreferredWidth(140);
         tblKoleksi.getColumnModel().getColumn(6).setPreferredWidth(150);
         tblKoleksi.getColumnModel().getColumn(7).setPreferredWidth(60);
-        tblKoleksi.getColumnModel().getColumn(8).setPreferredWidth(90);
+        tblKoleksi.getColumnModel().getColumn(8).setPreferredWidth(95);
         tblKoleksi.getColumnModel().getColumn(9).setPreferredWidth(190);
 
         JScrollPane scrollPane = new JScrollPane(tblKoleksi);
-        scrollPane.setBorder(BorderFactory.createLineBorder(new Color(0xD6DCE4)));
-        scrollPane.getViewport().setBackground(Color.WHITE);
-        return scrollPane;
+        Tema.gayaScrollPane(scrollPane);
+        panelTabel.add(scrollPane, BorderLayout.CENTER);
+        return panelTabel;
     }
 
     private JPanel buatPanelForm() {
-        JPanel panelForm = new JPanel(new BorderLayout(0, 10));
-        panelForm.setBackground(Color.WHITE);
-        panelForm.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(0xD6DCE4)),
-                BorderFactory.createEmptyBorder(12, 14, 12, 14)));
+        JPanel panelForm = Tema.kartuPutih(16);
+        panelForm.setLayout(new BorderLayout(0, 12));
+
+        JPanel panelJudulForm = new JPanel(new BorderLayout(12, 0));
+        panelJudulForm.setOpaque(false);
 
         JLabel lblForm = new JLabel("Form Koleksi");
-        lblForm.setFont(new Font("SansSerif", Font.BOLD, 14));
-        lblForm.setForeground(new Color(0x1F3A5F));
-        panelForm.add(lblForm, BorderLayout.NORTH);
+        lblForm.setFont(Tema.FONT_SEKSI);
+        lblForm.setForeground(Tema.BIRU_TUA);
+
+        JLabel lblBantuan = new JLabel("Pilih baris tabel untuk mengubah data atau isi untuk menambah koleksi baru.");
+        lblBantuan.setFont(Tema.FONT_LABEL);
+        lblBantuan.setForeground(Tema.TEKS_SEKUNDER);
+
+        panelJudulForm.add(lblForm, BorderLayout.WEST);
+        panelJudulForm.add(lblBantuan, BorderLayout.EAST);
+        panelForm.add(panelJudulForm, BorderLayout.NORTH);
 
         JPanel panelIsian = new JPanel(new GridBagLayout());
         panelIsian.setOpaque(false);
 
-        cmbJenis = new JComboBox<>(new String[]{"Buku", "Skripsi"});
-        cmbJenis.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        cmbJenis.setBackground(Color.WHITE);
-        txtKode = buatField();
-        txtNama = buatField();
-        txtStok = buatField();
+        cmbJenis = Tema.buatComboBox("Buku", "Skripsi");
+        txtKode = Tema.buatField();
+        txtNama = Tema.buatField();
+        txtStok = Tema.buatField();
 
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.gridy = 0;
-        gbc.insets = new Insets(0, 6, 8, 6);
 
         gbc.gridx = 0;
         gbc.weightx = 0.16;
+        gbc.insets = new Insets(0, 0, 10, 16);
         panelIsian.add(buatGrup("Jenis Koleksi", cmbJenis), gbc);
 
         gbc.gridx = 1;
@@ -281,6 +281,7 @@ public class FormKoleksi extends JFrame {
 
         gbc.gridx = 3;
         gbc.weightx = 0.12;
+        gbc.insets = new Insets(0, 0, 10, 0);
         panelIsian.add(buatGrup("Stok", txtStok), gbc);
 
         kartuJenis = new CardLayout();
@@ -289,27 +290,27 @@ public class FormKoleksi extends JFrame {
 
         JPanel panelBuku = new JPanel(new GridBagLayout());
         panelBuku.setOpaque(false);
-        txtIsbn = buatField();
-        txtPengarang = buatField();
-        txtPenerbit = buatField();
-        txtTahunTerbit = buatField();
-        txtEdisi = buatField();
-        tambahField(panelBuku, "ISBN", txtIsbn, 0, 0.25);
-        tambahField(panelBuku, "Pengarang", txtPengarang, 1, 0.22);
-        tambahField(panelBuku, "Penerbit", txtPenerbit, 2, 0.22);
-        tambahField(panelBuku, "Tahun Terbit", txtTahunTerbit, 3, 0.15);
-        tambahField(panelBuku, "Edisi", txtEdisi, 4, 0.16);
+        txtIsbn = Tema.buatField();
+        txtPengarang = Tema.buatField();
+        txtPenerbit = Tema.buatField();
+        txtTahunTerbit = Tema.buatField();
+        txtEdisi = Tema.buatField();
+        tambahField(panelBuku, "ISBN", txtIsbn, 0, 0.25, false);
+        tambahField(panelBuku, "Pengarang", txtPengarang, 1, 0.22, false);
+        tambahField(panelBuku, "Penerbit", txtPenerbit, 2, 0.22, false);
+        tambahField(panelBuku, "Tahun Terbit", txtTahunTerbit, 3, 0.15, false);
+        tambahField(panelBuku, "Edisi", txtEdisi, 4, 0.16, true);
 
         JPanel panelSkripsi = new JPanel(new GridBagLayout());
         panelSkripsi.setOpaque(false);
-        txtPenulis = buatField();
-        txtTahun = buatField();
-        txtBidangIlmu = buatField();
-        txtPembimbing = buatField();
-        tambahField(panelSkripsi, "Penulis", txtPenulis, 0, 0.28);
-        tambahField(panelSkripsi, "Tahun", txtTahun, 1, 0.14);
-        tambahField(panelSkripsi, "Bidang Ilmu", txtBidangIlmu, 2, 0.28);
-        tambahField(panelSkripsi, "Pembimbing", txtPembimbing, 3, 0.30);
+        txtPenulis = Tema.buatField();
+        txtTahun = Tema.buatField();
+        txtBidangIlmu = Tema.buatField();
+        txtPembimbing = Tema.buatField();
+        tambahField(panelSkripsi, "Penulis", txtPenulis, 0, 0.28, false);
+        tambahField(panelSkripsi, "Tahun", txtTahun, 1, 0.14, false);
+        tambahField(panelSkripsi, "Bidang Ilmu", txtBidangIlmu, 2, 0.28, false);
+        tambahField(panelSkripsi, "Pembimbing", txtPembimbing, 3, 0.30, true);
 
         panelKartu.add(panelBuku, "Buku");
         panelKartu.add(panelSkripsi, "Skripsi");
@@ -318,24 +319,23 @@ public class FormKoleksi extends JFrame {
         gbc.gridy = 1;
         gbc.gridwidth = 4;
         gbc.weightx = 1.0;
-        gbc.insets = new Insets(0, 6, 0, 6);
+        gbc.insets = new Insets(0, 0, 0, 0);
         panelIsian.add(panelKartu, gbc);
-
         panelForm.add(panelIsian, BorderLayout.CENTER);
 
-        JPanel panelBawah = new JPanel(new BorderLayout(10, 0));
+        JPanel panelBawah = new JPanel(new BorderLayout(12, 0));
         panelBawah.setOpaque(false);
 
         lblPesan = new JLabel(" ");
-        lblPesan.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        lblPesan.setForeground(new Color(0x1F3A5F));
+        lblPesan.setFont(Tema.FONT_LABEL);
+        lblPesan.setForeground(Tema.BIRU_TUA);
 
         JPanel panelTombol = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         panelTombol.setOpaque(false);
-        btnBersihkan = buatTombol("Bersihkan", new Color(0x4B5563));
-        btnHapus = buatTombol("Hapus", new Color(0xB91C1C));
-        btnTambah = buatTombol("Tambah", new Color(0x1F3A5F));
-        btnSimpan = buatTombol("Simpan", new Color(0xB45309));
+        btnBersihkan = Tema.tombolHalus("Bersihkan");
+        btnHapus = Tema.tombolBahaya("Hapus");
+        btnTambah = Tema.tombolSekunder("Tambah");
+        btnSimpan = Tema.tombolUtama("Simpan");
         panelTombol.add(btnBersihkan);
         panelTombol.add(btnHapus);
         panelTombol.add(btnTambah);
@@ -347,47 +347,33 @@ public class FormKoleksi extends JFrame {
         return panelForm;
     }
 
-    private void tambahField(JPanel panel, String label, JTextField field, int kolom, double bobot) {
+    private void tambahField(JPanel panel, String label, JTextField field, int kolom, double bobot, boolean terakhir) {
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.gridx = kolom;
         gbc.gridy = 0;
         gbc.weightx = bobot;
         gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.insets = new Insets(0, 6, 0, 6);
+        gbc.insets = new Insets(0, 0, 0, terakhir ? 0 : 16);
         panel.add(buatGrup(label, field), gbc);
     }
 
     private JPanel buatGrup(String label, JComponent komponen) {
-        JPanel grup = new JPanel(new BorderLayout(0, 4));
+        JPanel grup = new JPanel(new BorderLayout(0, 5));
         grup.setOpaque(false);
 
         JLabel lbl = new JLabel(label);
-        lbl.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        lbl.setForeground(new Color(0x4B5563));
+        lbl.setFont(Tema.FONT_LABEL);
+        lbl.setForeground(Tema.TEKS_SEKUNDER);
+        lbl.setLabelFor(komponen);
 
         grup.add(lbl, BorderLayout.NORTH);
         grup.add(komponen, BorderLayout.CENTER);
         return grup;
     }
 
-    private JTextField buatField() {
-        JTextField field = new JTextField();
-        field.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        field.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(0xD6DCE4)),
-                BorderFactory.createEmptyBorder(7, 9, 7, 9)));
-        return field;
-    }
-
-    private JButton buatTombol(String teks, Color warna) {
-        JButton tombol = new JButton(teks);
-        tombol.setFont(new Font("SansSerif", Font.BOLD, 12));
-        tombol.setBackground(warna);
-        tombol.setForeground(Color.WHITE);
-        tombol.setFocusPainted(false);
-        tombol.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        tombol.setBorder(BorderFactory.createEmptyBorder(8, 14, 8, 14));
-        return tombol;
+    private void kembaliKeMenu() {
+        dispose();
+        new FormMenu(petugas).setVisible(true);
     }
 
     private void muatData(String kataKunci) {
@@ -593,7 +579,7 @@ public class FormKoleksi extends JFrame {
 
     private void aturPesan(String pesan, boolean error) {
         lblPesan.setText(pesan);
-        lblPesan.setForeground(error ? new Color(0xB91C1C) : new Color(0x1F3A5F));
+        lblPesan.setForeground(error ? Tema.MERAH : Tema.BIRU_TUA);
         lblPesan.setToolTipText(pesan);
     }
 }

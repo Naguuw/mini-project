@@ -32,6 +32,15 @@ public class KoleksiDao implements Dao<Koleksi> {
         return daftar;
     }
 
+    public int hitungSemua() throws SQLException {
+        String sql = "SELECT COUNT(*) FROM koleksi";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getInt(1) : 0;
+        }
+    }
+
     public List<Koleksi> cari(String kataKunci) throws SQLException {
         if (kataKunci == null || kataKunci.trim().isEmpty()) {
             return cariSemua();

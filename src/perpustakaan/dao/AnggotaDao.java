@@ -31,6 +31,15 @@ public class AnggotaDao implements Dao<Anggota> {
         return daftar;
     }
 
+    public int hitungSemua() throws SQLException {
+        String sql = "SELECT COUNT(*) FROM anggota";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getInt(1) : 0;
+        }
+    }
+
     public List<Anggota> cari(String kataKunci) throws SQLException {
         if (kataKunci == null || kataKunci.trim().isEmpty()) {
             return cariSemua();
