@@ -21,8 +21,10 @@ import perpustakaan.model.pengguna.Petugas;
 public class FormMenu extends JFrame {
     private final Petugas petugas;
     private JButton btnAnggota;
+    private JButton btnKoleksi;
     private JButton btnKeluar;
     private JButton btnBukaAnggota;
+    private JButton btnBukaKoleksi;
 
     public FormMenu(Petugas petugas) {
         this.petugas = petugas;
@@ -88,6 +90,19 @@ public class FormMenu extends JFrame {
         btnAnggota.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
         btnAnggota.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         panelSidebar.add(btnAnggota);
+        panelSidebar.add(Box.createRigidArea(new Dimension(0, 8)));
+
+        btnKoleksi = new JButton("Data Koleksi");
+        btnKoleksi.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btnKoleksi.setBackground(new Color(0xF4F6F8));
+        btnKoleksi.setForeground(new Color(0x1F3A5F));
+        btnKoleksi.setFocusPainted(false);
+        btnKoleksi.setHorizontalAlignment(SwingConstants.LEFT);
+        btnKoleksi.setAlignmentX(Component.LEFT_ALIGNMENT);
+        btnKoleksi.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        btnKoleksi.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
+        btnKoleksi.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        panelSidebar.add(btnKoleksi);
 
         panelSidebar.add(Box.createVerticalGlue());
 
@@ -123,7 +138,7 @@ public class FormMenu extends JFrame {
         lblKartuJudul.setForeground(new Color(0x1F3A5F));
         lblKartuJudul.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel lblKartuIsi = new JLabel("Kelola data anggota perpustakaan prodi.");
+        JLabel lblKartuIsi = new JLabel("Kelola data anggota dan koleksi perpustakaan prodi.");
         lblKartuIsi.setFont(new Font("SansSerif", Font.PLAIN, 13));
         lblKartuIsi.setForeground(new Color(0x4B5563));
         lblKartuIsi.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -137,22 +152,39 @@ public class FormMenu extends JFrame {
         btnBukaAnggota.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 16));
         btnBukaAnggota.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
+        btnBukaKoleksi = new JButton("Buka Data Koleksi");
+        btnBukaKoleksi.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btnBukaKoleksi.setBackground(new Color(0xB45309));
+        btnBukaKoleksi.setForeground(Color.WHITE);
+        btnBukaKoleksi.setFocusPainted(false);
+        btnBukaKoleksi.setAlignmentX(Component.LEFT_ALIGNMENT);
+        btnBukaKoleksi.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 16));
+        btnBukaKoleksi.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
         panelKartu.add(lblKartuJudul);
         panelKartu.add(Box.createRigidArea(new Dimension(0, 6)));
         panelKartu.add(lblKartuIsi);
         panelKartu.add(Box.createRigidArea(new Dimension(0, 20)));
         panelKartu.add(btnBukaAnggota);
+        panelKartu.add(Box.createRigidArea(new Dimension(0, 10)));
+        panelKartu.add(btnBukaKoleksi);
 
         panelKonten.add(panelKartu, BorderLayout.NORTH);
         add(panelKonten, BorderLayout.CENTER);
 
         btnAnggota.addActionListener(e -> bukaFormAnggota());
+        btnKoleksi.addActionListener(e -> bukaFormKoleksi());
         btnBukaAnggota.addActionListener(e -> bukaFormAnggota());
+        btnBukaKoleksi.addActionListener(e -> bukaFormKoleksi());
         btnKeluar.addActionListener(e -> keluar());
     }
 
     private void bukaFormAnggota() {
         new FormAnggota(petugas).setVisible(true);
+    }
+
+    private void bukaFormKoleksi() {
+        new FormKoleksi(petugas).setVisible(true);
     }
 
     private void keluar() {
