@@ -25,6 +25,7 @@ import perpustakaan.model.pengguna.Petugas;
 public class FormMenu extends JFrame {
     private JButton btnAnggota;
     private JButton btnKoleksi;
+    private JButton btnTransaksi;
     private JButton btnKeluar;
     private JLabel lblJumlahAnggota;
     private JLabel lblKeteranganAnggota;
@@ -36,10 +37,8 @@ public class FormMenu extends JFrame {
     public FormMenu(Petugas petugas) {
         this.petugas = petugas;
         setTitle("Perpustakaan Prodi");
-        setSize(1120, 720);
-        setMinimumSize(new Dimension(960, 620));
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setLocationRelativeTo(null);
+        Tema.aturUkuranFrame(this, 1120, 720, 900, 600);
         initComponents();
         muatRingkasan();
     }
@@ -140,6 +139,32 @@ public class FormMenu extends JFrame {
         JPanel grid = new JPanel(new GridBagLayout());
         grid.setOpaque(false);
 
+        GridBagConstraints atas = new GridBagConstraints();
+        atas.gridx = 0;
+        atas.gridy = 0;
+        atas.gridwidth = 2;
+        atas.weightx = 1.0;
+        atas.weighty = 0.66;
+        atas.fill = GridBagConstraints.BOTH;
+        atas.insets = new Insets(0, 0, 8, 0);
+        grid.add(buatBagianAtas(), atas);
+
+        GridBagConstraints bawah = new GridBagConstraints();
+        bawah.gridx = 0;
+        bawah.gridy = 1;
+        bawah.gridwidth = 2;
+        bawah.weightx = 1.0;
+        bawah.weighty = 0.34;
+        bawah.fill = GridBagConstraints.BOTH;
+        bawah.insets = new Insets(8, 0, 0, 0);
+        grid.add(buatKartuTransaksi(), bawah);
+        return grid;
+    }
+
+    private JPanel buatBagianAtas() {
+        JPanel grid = new JPanel(new GridBagLayout());
+        grid.setOpaque(false);
+
         GridBagConstraints kiri = new GridBagConstraints();
         kiri.gridx = 0;
         kiri.gridy = 0;
@@ -227,8 +252,8 @@ public class FormMenu extends JFrame {
     }
 
     private JPanel buatKartuKoleksi() {
-        JPanel kartu = Tema.kartuPutih(24);
-        kartu.setLayout(new BorderLayout(0, 14));
+        JPanel kartu = Tema.kartuPutih(20);
+        kartu.setLayout(new BorderLayout(0, 10));
 
         JPanel panelTeks = new JPanel();
         panelTeks.setOpaque(false);
@@ -263,6 +288,46 @@ public class FormMenu extends JFrame {
 
         kartu.add(panelTeks, BorderLayout.CENTER);
         kartu.add(panelTombol, BorderLayout.SOUTH);
+        return kartu;
+    }
+
+    private JPanel buatKartuTransaksi() {
+        JPanel kartu = Tema.kartuPutih(20);
+        kartu.setLayout(new BorderLayout(20, 0));
+
+        JPanel panelTeks = new JPanel();
+        panelTeks.setOpaque(false);
+        panelTeks.setLayout(new BoxLayout(panelTeks, BoxLayout.Y_AXIS));
+
+        JLabel lblKategori = new JLabel("Modul Transaksi");
+        lblKategori.setFont(Tema.FONT_TOMBOL_KECIL);
+        lblKategori.setForeground(Tema.BIRU_TUA);
+        lblKategori.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblJudul = new JLabel("Transaksi Peminjaman");
+        lblJudul.setFont(Tema.FONT_KARTU);
+        lblJudul.setForeground(Tema.BIRU_TUA);
+        lblJudul.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblDeskripsi = new JLabel("Catat peminjaman baru dan proses pengembalian koleksi perpustakaan.");
+        lblDeskripsi.setFont(Tema.FONT_ISIAN);
+        lblDeskripsi.setForeground(Tema.TEKS_SEKUNDER);
+        lblDeskripsi.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        panelTeks.add(lblKategori);
+        panelTeks.add(Box.createVerticalStrut(4));
+        panelTeks.add(lblJudul);
+        panelTeks.add(Box.createVerticalStrut(6));
+        panelTeks.add(lblDeskripsi);
+
+        JPanel panelTombol = new JPanel(new GridBagLayout());
+        panelTombol.setOpaque(false);
+        btnTransaksi = Tema.tombolUtama("Buka Transaksi Peminjaman");
+        btnTransaksi.addActionListener(e -> bukaFormTransaksi());
+        panelTombol.add(btnTransaksi);
+
+        kartu.add(panelTeks, BorderLayout.CENTER);
+        kartu.add(panelTombol, BorderLayout.EAST);
         return kartu;
     }
 
@@ -310,7 +375,7 @@ public class FormMenu extends JFrame {
                     lblJumlahAnggota.setText(String.valueOf(hasil[0]));
                     lblJumlahKoleksi.setText(String.valueOf(hasil[1]));
                     lblKeteranganAnggota.setText("Total anggota terdaftar");
-                    lblKeteranganKoleksi.setText("Total koleksi tersedia");
+                    lblKeteranganKoleksi.setText("Total judul koleksi terdaftar");
                     lblKeteranganAnggota.setForeground(Tema.TEKS_SEKUNDER);
                     lblKeteranganKoleksi.setForeground(Tema.TEKS_SEKUNDER);
                 } catch (InterruptedException e) {
@@ -342,6 +407,11 @@ public class FormMenu extends JFrame {
     private void bukaFormKoleksi() {
         dispose();
         new FormKoleksi(petugas).setVisible(true);
+    }
+
+    private void bukaFormTransaksi() {
+        dispose();
+        new FormTransaksi(petugas).setVisible(true);
     }
 
     private void keluar() {

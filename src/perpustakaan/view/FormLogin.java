@@ -11,7 +11,9 @@ import java.sql.SQLException;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.border.EmptyBorder;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -25,6 +27,7 @@ import perpustakaan.model.pengguna.Petugas;
 public class FormLogin extends JFrame {
     private JTextField txtUsername;
     private JPasswordField txtPassword;
+    private JCheckBox chkTampilkanPassword;
     private JButton btnMasuk;
     private JLabel lblPesan;
 
@@ -172,13 +175,35 @@ public class FormLogin extends JFrame {
         lblPesan = new JLabel(" ");
         lblPesan.setFont(Tema.FONT_LABEL);
         lblPesan.setForeground(Tema.MERAH);
-        gbc.gridy = 6;
+        gbc.gridy = 7;
         gbc.insets = new Insets(0, 0, 10, 0);
         kartu.add(lblPesan, gbc);
 
+        chkTampilkanPassword = new JCheckBox("Tampilkan password");
+        chkTampilkanPassword.setOpaque(false);
+        chkTampilkanPassword.setFont(Tema.FONT_LABEL);
+        chkTampilkanPassword.setForeground(Tema.TEKS_SEKUNDER);
+        chkTampilkanPassword.setFocusPainted(false);
+        chkTampilkanPassword.setBorder(new EmptyBorder(0, 0, 0, 0));
+        chkTampilkanPassword.addItemListener(e -> {
+            char echoAwal = txtPassword.getEchoChar();
+            if (chkTampilkanPassword.isSelected()) {
+                if (echoAwal != 0) {
+                    txtPassword.putClientProperty("echoAwal", echoAwal);
+                }
+                txtPassword.setEchoChar((char) 0);
+            } else {
+                Object tersimpan = txtPassword.getClientProperty("echoAwal");
+                txtPassword.setEchoChar(tersimpan instanceof Character ? (Character) tersimpan : '\u2022');
+            }
+        });
+        gbc.gridy = 8;
+        gbc.insets = new Insets(0, 0, 10, 0);
+        kartu.add(chkTampilkanPassword, gbc);
+
         btnMasuk = Tema.tombolUtama("Masuk");
         btnMasuk.setPreferredSize(new Dimension(0, 42));
-        gbc.gridy = 7;
+        gbc.gridy = 9;
         gbc.insets = new Insets(0, 0, 0, 0);
         kartu.add(btnMasuk, gbc);
 
@@ -201,7 +226,13 @@ public class FormLogin extends JFrame {
         String password = new String(txtPassword.getPassword());
 
         if (username.isEmpty() || password.isEmpty()) {
-            tampilkanPesan("Username dan password wajib diisi.");
+            if (username.isEmpty()) {
+                tampilkanPesan("Username wajib diisi.");
+                txtUsername.requestFocusInWindow();
+            } else {
+                tampilkanPesan("Password wajib diisi.");
+                txtPassword.requestFocusInWindow();
+            }
             return;
         }
 
@@ -216,7 +247,8 @@ public class FormLogin extends JFrame {
             dispose();
             new FormMenu(petugas).setVisible(true);
         } catch (SQLException e) {
-            tampilkanPesan("Gagal terhubung ke database: " + e.getMessage());
+            lblPesan.setText("Tidak dapat terhubung ke database. Periksa pengaturan koneksi lalu coba lagi.");
+            lblPesan.setToolTipText(e.getMessage());
         }
     }
 

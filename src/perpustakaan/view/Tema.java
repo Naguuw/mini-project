@@ -8,13 +8,17 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GraphicsConfiguration;
+import java.awt.Insets;
 import java.awt.RenderingHints;
+import java.awt.Toolkit;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
@@ -47,6 +51,9 @@ public final class Tema {
     public static final Color GARIS_KREM = new Color(0xE8CCAA);
     public static final Color MERAH = new Color(0xB91C1C);
     public static final Color MERAH_MUDA = new Color(0xFDECEC);
+    public static final Color HIJAU = new Color(0x166534);
+    public static final Color HIJAU_MUDA = new Color(0xDCFCE7);
+    public static final Color JINGGA_MUDA = new Color(0xFEF3C7);
     public static final Color BARIS_SELANG = new Color(0xF8FAFC);
     public static final Color BARIS_PILIH = new Color(0xDCE6F2);
     public static final Color HOVER_NETRAL = new Color(0xEDF2F7);
@@ -60,12 +67,27 @@ public final class Tema {
     public static final Font FONT_SEKSI = new Font("SansSerif", Font.BOLD, 17);
     public static final Font FONT_ISIAN = new Font("SansSerif", Font.PLAIN, 13);
     public static final Font FONT_LABEL = new Font("SansSerif", Font.PLAIN, 12);
-    public static final Font FONT_KECIL = new Font("SansSerif", Font.PLAIN, 11);
+    public static final Font FONT_KECIL = new Font("SansSerif", Font.PLAIN, 12);
     public static final Font FONT_TOMBOL = new Font("SansSerif", Font.BOLD, 13);
     public static final Font FONT_TOMBOL_KECIL = new Font("SansSerif", Font.BOLD, 12);
     public static final Font FONT_ANGKA = new Font("SansSerif", Font.BOLD, 38);
 
     private Tema() {
+    }
+
+    public static void aturUkuranFrame(JFrame frame, int lebar, int tinggi, int lebarMin, int tinggiMin) {
+        Dimension layar = Toolkit.getDefaultToolkit().getScreenSize();
+        GraphicsConfiguration konfigurasi = frame.getGraphicsConfiguration();
+        Insets inset = konfigurasi != null
+                ? Toolkit.getDefaultToolkit().getScreenInsets(konfigurasi)
+                : new Insets(0, 0, 0, 0);
+        int lebarTersedia = Math.max(640, layar.width - inset.left - inset.right - 32);
+        int tinggiTersedia = Math.max(480, layar.height - inset.top - inset.bottom - 48);
+        int lebarAkhir = Math.min(lebar, lebarTersedia);
+        int tinggiAkhir = Math.min(tinggi, tinggiTersedia);
+        frame.setMinimumSize(new Dimension(Math.min(lebarMin, lebarAkhir), Math.min(tinggiMin, tinggiAkhir)));
+        frame.setSize(lebarAkhir, tinggiAkhir);
+        frame.setLocationRelativeTo(null);
     }
 
     public static JPanel kartu(Color latar, Color garis, int radius, int padding) {
@@ -286,6 +308,7 @@ public final class Tema {
         private final Color latarTekan;
         private final Color garis;
         private final Color cincinFokus;
+        private final Color teksNormal;
 
         private Tombol(String teks, Color latar, Color latarHover, Color latarTekan, Color garis, Color teksWarna,
                 Color cincinFokus) {
@@ -295,6 +318,7 @@ public final class Tema {
             this.latarTekan = latarTekan;
             this.garis = garis;
             this.cincinFokus = cincinFokus;
+            this.teksNormal = teksWarna;
             setFont(FONT_TOMBOL);
             setForeground(teksWarna);
             setContentAreaFilled(false);
@@ -319,6 +343,11 @@ public final class Tema {
         }
 
         @Override
+        public Color getForeground() {
+            return isEnabled() ? teksNormal : GARIS_INPUT;
+        }
+
+        @Override
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -326,18 +355,22 @@ public final class Tema {
             int tinggi = getHeight();
             int arc = 16;
             Color isi = latar;
-            if (getModel().isPressed()) {
+            Color garisGambar = garis;
+            if (!isEnabled()) {
+                isi = HOVER_NETRAL;
+                garisGambar = GARIS;
+            } else if (getModel().isPressed()) {
                 isi = latarTekan;
             } else if (getModel().isRollover()) {
                 isi = latarHover;
             }
             g2.setColor(isi);
             g2.fillRoundRect(0, 0, lebar - 1, tinggi - 1, arc, arc);
-            if (garis != null) {
-                g2.setColor(garis);
+            if (garisGambar != null) {
+                g2.setColor(garisGambar);
                 g2.drawRoundRect(0, 0, lebar - 1, tinggi - 1, arc, arc);
             }
-            if (isFocusOwner()) {
+            if (isFocusOwner() && isEnabled()) {
                 g2.setColor(cincinFokus);
                 g2.setStroke(new BasicStroke(2f));
                 g2.drawRoundRect(2, 2, lebar - 5, tinggi - 5, arc - 4, arc - 4);
