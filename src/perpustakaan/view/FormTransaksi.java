@@ -53,6 +53,7 @@ import perpustakaan.model.pengguna.Mahasiswa;
 import perpustakaan.model.pengguna.Petugas;
 import perpustakaan.service.InfoPeminjaman;
 import perpustakaan.service.PeminjamanService;
+import perpustakaan.util.FormatData;
 
 public class FormTransaksi extends JFrame {
     private static final DateTimeFormatter FORMAT_TANGGAL = DateTimeFormatter.ofPattern("dd-MM-yyyy");
@@ -624,7 +625,7 @@ public class FormTransaksi extends JFrame {
                         peminjaman.getTotalKoleksi(),
                         InfoPeminjaman.jatuhTempo(peminjaman).format(FORMAT_TANGGAL),
                         InfoPeminjaman.statusTampil(peminjaman, hariIni),
-                        rupiah(InfoPeminjaman.estimasiDenda(peminjaman, hariIni))
+                        FormatData.rupiah(InfoPeminjaman.estimasiDenda(peminjaman, hariIni))
                 });
             }
 
@@ -850,7 +851,7 @@ public class FormTransaksi extends JFrame {
         }
         sb.append("\nDaftar koleksi:\n");
         sb.append(daftarKoleksiTeks(peminjaman));
-        sb.append("\nTotal denda: ").append(rupiah(InfoPeminjaman.estimasiDenda(peminjaman, hariIni)));
+        sb.append("\nTotal denda: ").append(FormatData.rupiah(InfoPeminjaman.estimasiDenda(peminjaman, hariIni)));
 
         JTextArea area = new JTextArea(sb.toString());
         area.setEditable(false);
@@ -890,7 +891,7 @@ public class FormTransaksi extends JFrame {
                 + "Tanggal kembali: " + hariIni.format(FORMAT_TANGGAL) + "\n"
                 + "Status: " + InfoPeminjaman.statusTampil(peminjaman, hariIni) + "\n"
                 + "Daftar koleksi:\n" + daftarKoleksiTeks(peminjaman)
-                + "Total denda: " + rupiah(estimasiDenda);
+                + "Total denda: " + FormatData.rupiah(estimasiDenda);
 
         int pilihan = JOptionPane.showConfirmDialog(this, pesan,
                 "Konfirmasi Pengembalian", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
@@ -904,7 +905,7 @@ public class FormTransaksi extends JFrame {
             bersihkanForm();
             muatData(txtCari.getText());
             aturPesan("Peminjaman " + peminjaman.getNoPeminjaman()
-                    + " dikembalikan. Denda: " + rupiah(denda) + ".", false);
+                    + " dikembalikan. Denda: " + FormatData.rupiah(denda) + ".", false);
         } catch (IllegalArgumentException e) {
             aturPesan(e.getMessage(), true);
         } catch (SQLException e) {
@@ -992,10 +993,6 @@ public class FormTransaksi extends JFrame {
             total += detail.getJumlah();
         }
         return total;
-    }
-
-    private String rupiah(int nilai) {
-        return "Rp" + String.format("%,d", nilai).replace(',', '.');
     }
 
     private void kembaliKeMenu() {

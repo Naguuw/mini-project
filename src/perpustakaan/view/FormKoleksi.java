@@ -37,6 +37,7 @@ import perpustakaan.model.koleksi.Buku;
 import perpustakaan.model.koleksi.Koleksi;
 import perpustakaan.model.koleksi.Skripsi;
 import perpustakaan.model.pengguna.Petugas;
+import perpustakaan.util.FormatData;
 
 public class FormKoleksi extends JFrame {
     private JTextField txtCari;
@@ -464,7 +465,7 @@ public class FormKoleksi extends JFrame {
                         pengarangAtauPenulis,
                         penerbitAtauBidang,
                         tahun,
-                        rupiah(koleksi.hitungDenda(1, 1)) + "/hari",
+                        FormatData.rupiah(koleksi.hitungDenda(1, 1)) + "/hari",
                         keterangan
                 });
             }
@@ -679,10 +680,6 @@ public class FormKoleksi extends JFrame {
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException(label + " harus berupa angka.");
         }
-    }
-
-    private String rupiah(int nominal) {
-        return "Rp" + String.format("%,d", nominal).replace(',', '.');
     }
 
     private void aturPesan(String pesan, boolean error) {

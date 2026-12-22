@@ -26,6 +26,7 @@ public class FormMenu extends JFrame {
     private JButton btnAnggota;
     private JButton btnKoleksi;
     private JButton btnTransaksi;
+    private JButton btnLaporan;
     private JButton btnKeluar;
     private JLabel lblJumlahAnggota;
     private JLabel lblKeteranganAnggota;
@@ -157,8 +158,16 @@ public class FormMenu extends JFrame {
         bawah.weighty = 0.34;
         bawah.fill = GridBagConstraints.BOTH;
         bawah.insets = new Insets(8, 0, 0, 0);
-        grid.add(buatKartuTransaksi(), bawah);
+        grid.add(buatBagianBawah(), bawah);
         return grid;
+    }
+
+    private JPanel buatBagianBawah() {
+        JPanel panel = new JPanel(new GridLayout(1, 2, 16, 0));
+        panel.setOpaque(false);
+        panel.add(buatKartuTransaksi());
+        panel.add(buatKartuLaporan());
+        return panel;
     }
 
     private JPanel buatBagianAtas() {
@@ -293,7 +302,7 @@ public class FormMenu extends JFrame {
 
     private JPanel buatKartuTransaksi() {
         JPanel kartu = Tema.kartuPutih(20);
-        kartu.setLayout(new BorderLayout(20, 0));
+        kartu.setLayout(new BorderLayout(0, 10));
 
         JPanel panelTeks = new JPanel();
         panelTeks.setOpaque(false);
@@ -309,7 +318,7 @@ public class FormMenu extends JFrame {
         lblJudul.setForeground(Tema.BIRU_TUA);
         lblJudul.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel lblDeskripsi = new JLabel("Catat peminjaman baru dan proses pengembalian koleksi perpustakaan.");
+        JLabel lblDeskripsi = new JLabel("Catat peminjaman baru dan proses pengembalian koleksi.");
         lblDeskripsi.setFont(Tema.FONT_ISIAN);
         lblDeskripsi.setForeground(Tema.TEKS_SEKUNDER);
         lblDeskripsi.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -320,14 +329,54 @@ public class FormMenu extends JFrame {
         panelTeks.add(Box.createVerticalStrut(6));
         panelTeks.add(lblDeskripsi);
 
-        JPanel panelTombol = new JPanel(new GridBagLayout());
+        JPanel panelTombol = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         panelTombol.setOpaque(false);
         btnTransaksi = Tema.tombolUtama("Buka Transaksi Peminjaman");
         btnTransaksi.addActionListener(e -> bukaFormTransaksi());
         panelTombol.add(btnTransaksi);
 
         kartu.add(panelTeks, BorderLayout.CENTER);
-        kartu.add(panelTombol, BorderLayout.EAST);
+        kartu.add(panelTombol, BorderLayout.SOUTH);
+        return kartu;
+    }
+
+    private JPanel buatKartuLaporan() {
+        JPanel kartu = Tema.kartu(Tema.BIRU_LEMBUT, Tema.GARIS_BIRU, 16, 20);
+        kartu.setLayout(new BorderLayout(0, 10));
+
+        JPanel panelTeks = new JPanel();
+        panelTeks.setOpaque(false);
+        panelTeks.setLayout(new BoxLayout(panelTeks, BoxLayout.Y_AXIS));
+
+        JLabel lblKategori = new JLabel("Modul Laporan");
+        lblKategori.setFont(Tema.FONT_TOMBOL_KECIL);
+        lblKategori.setForeground(Tema.BIRU_TUA);
+        lblKategori.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblJudul = new JLabel("Laporan Peminjaman");
+        lblJudul.setFont(Tema.FONT_KARTU);
+        lblJudul.setForeground(Tema.BIRU_TUA);
+        lblJudul.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblDeskripsi = new JLabel("Cetak bukti peminjaman dan rekap transaksi per periode.");
+        lblDeskripsi.setFont(Tema.FONT_ISIAN);
+        lblDeskripsi.setForeground(Tema.TEKS_SEKUNDER);
+        lblDeskripsi.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        panelTeks.add(lblKategori);
+        panelTeks.add(Box.createVerticalStrut(4));
+        panelTeks.add(lblJudul);
+        panelTeks.add(Box.createVerticalStrut(6));
+        panelTeks.add(lblDeskripsi);
+
+        JPanel panelTombol = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        panelTombol.setOpaque(false);
+        btnLaporan = Tema.tombolNavy("Buka Laporan");
+        btnLaporan.addActionListener(e -> bukaFormLaporan());
+        panelTombol.add(btnLaporan);
+
+        kartu.add(panelTeks, BorderLayout.CENTER);
+        kartu.add(panelTombol, BorderLayout.SOUTH);
         return kartu;
     }
 
@@ -412,6 +461,11 @@ public class FormMenu extends JFrame {
     private void bukaFormTransaksi() {
         dispose();
         new FormTransaksi(petugas).setVisible(true);
+    }
+
+    private void bukaFormLaporan() {
+        dispose();
+        new FormLaporan(petugas).setVisible(true);
     }
 
     private void keluar() {
