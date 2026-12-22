@@ -123,6 +123,20 @@ public class AnggotaDao implements Dao<Anggota> {
         }
     }
 
+    public boolean punyaPinjamanAktif(int id) throws SQLException {
+        if (id <= 0) {
+            return false;
+        }
+        String sql = "SELECT COUNT(*) FROM peminjaman WHERE id_anggota = ? AND status = 'DIPINJAM'";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getInt(1) > 0;
+            }
+        }
+    }
+
     @Override
     public void ubah(Anggota data) throws SQLException {
         if (data == null || data.getId() <= 0) {

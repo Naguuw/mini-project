@@ -69,6 +69,7 @@ public class FormTransaksi extends JFrame {
     private DefaultTableModel modelTabel;
 
     private JLabel lblModeTransaksi;
+    private JLabel lblStatusTransaksi;
     private JTextField txtFilterAnggota;
     private JTextField txtFilterKoleksi;
     private JComboBox<String> cmbAnggota;
@@ -175,12 +176,36 @@ public class FormTransaksi extends JFrame {
         });
         cmbAnggota.addActionListener(e -> {
             if (!memuatPilihan) {
+                Tema.tandaiError(cmbAnggota, false);
                 perbaruiInfoAnggota();
                 perbaruiInfoTotal();
+                perubahFormTransaksi();
+            }
+        });
+        cmbKoleksi.addActionListener(e -> {
+            if (!memuatPilihan) {
+                Tema.tandaiError(cmbKoleksi, false);
+                perubahFormTransaksi();
             }
         });
         tambahListenerFilter(txtFilterAnggota, this::terapkanFilterAnggota);
         tambahListenerFilter(txtFilterKoleksi, this::terapkanFilterKoleksi);
+        txtJumlah.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                jumlahBerubah();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                jumlahBerubah();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                jumlahBerubah();
+            }
+        });
         btnTambahDetail.addActionListener(e -> tambahDetail());
         txtJumlah.addActionListener(e -> tambahDetail());
         tblDetail.getSelectionModel().addListSelectionListener(e -> {
@@ -190,6 +215,11 @@ public class FormTransaksi extends JFrame {
         });
         btnHapusDetail.addActionListener(e -> hapusDetailTerpilih());
         btnBersihkan.addActionListener(e -> {
+            if (adaPerubahan() && !Tema.konfirmasiBuang(this,
+                    "Ada perubahan yang belum disimpan. Buang perubahan pada form transaksi?",
+                    "Konfirmasi Bersihkan")) {
+                return;
+            }
             bersihkanForm();
             aturPesan("Form transaksi dikosongkan.", false);
         });
@@ -198,6 +228,29 @@ public class FormTransaksi extends JFrame {
         getRootPane().registerKeyboardAction(e -> kembaliKeMenu(),
                 KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
                 JComponent.WHEN_IN_FOCUSED_WINDOW);
+    }
+
+    private void jumlahBerubah() {
+        if (txtJumlah == null) {
+            return;
+        }
+        if (Tema.memilikiError(txtJumlah)) {
+            try {
+                int jumlah = Integer.parseInt(txtJumlah.getText().trim());
+                if (jumlah > 0) {
+                    Tema.tandaiError(txtJumlah, false);
+                }
+            } catch (NumberFormatException e) {
+                // Biarkan tanda merah tetap tampil sampai isian valid.
+            }
+        }
+        perubahFormTransaksi();
+    }
+
+    private void perubahFormTransaksi() {
+        if (lblModeTransaksi != null) {
+            perbaruiModeTransaksi();
+        }
     }
 
     private void tambahListenerFilter(JTextField field, Runnable aksi) {
@@ -335,13 +388,19 @@ public class FormTransaksi extends JFrame {
         lblModeTransaksi.setForeground(Tema.JINGGA);
         lblModeTransaksi.setBorder(new EmptyBorder(0, 8, 0, 0));
 
-        JLabel lblBantuan = new JLabel("Pilih anggota, tambahkan koleksi ke daftar detail, lalu simpan.");
-        lblBantuan.setFont(Tema.FONT_LABEL);
-        lblBantuan.setForeground(Tema.TEKS_SEKUNDER);
+        lblStatusTransaksi = new JLabel("Status: Tersimpan");
+        lblStatusTransaksi.setFont(Tema.FONT_TOMBOL_KECIL);
+        lblStatusTransaksi.setForeground(Tema.TEKS_SEKUNDER);
+
+        JPanel panelMode = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
+        panelMode.setOpaque(false);
+        panelMode.add(lblModeTransaksi);
+        panelMode.add(lblStatusTransaksi);
 
         panelJudulForm.add(lblForm, BorderLayout.WEST);
-        panelJudulForm.add(lblModeTransaksi, BorderLayout.CENTER);
-        panelJudulForm.add(lblBantuan, BorderLayout.EAST);
+        panelJudulForm.add(panelMode, BorderLayout.CENTER);
+        panelJudulForm.add(Tema.buatPanelBantuan(
+                "Pilih anggota, tambahkan koleksi ke daftar detail, lalu simpan."), BorderLayout.EAST);
         panelForm.add(panelJudulForm, BorderLayout.NORTH);
 
         JPanel panelIsi = new JPanel();
@@ -367,10 +426,10 @@ public class FormTransaksi extends JFrame {
         gbcSaring.gridx = 0;
         gbcSaring.weightx = 0.5;
         gbcSaring.insets = new Insets(0, 0, 0, 12);
-        barisSaring.add(buatGrup("Saring anggota (nama / NIM / NIDN)", txtFilterAnggota), gbcSaring);
+        barisSaring.add(Tema.buatGrup("Saring anggota (nama / NIM / NIDN)", txtFilterAnggota), gbcSaring);
         gbcSaring.gridx = 1;
         gbcSaring.insets = new Insets(0, 0, 0, 0);
-        barisSaring.add(buatGrup("Saring koleksi (kode / nama)", txtFilterKoleksi), gbcSaring);
+        barisSaring.add(Tema.buatGrup("Saring koleksi (kode / nama)", txtFilterKoleksi), gbcSaring);
         panelIsi.add(barisSaring);
         panelIsi.add(Box.createVerticalStrut(8));
 
@@ -385,15 +444,15 @@ public class FormTransaksi extends JFrame {
         gbc.gridx = 0;
         gbc.weightx = 0.38;
         gbc.insets = new Insets(0, 0, 0, 12);
-        barisInput.add(buatGrup("Anggota", cmbAnggota), gbc);
+        barisInput.add(Tema.buatGrup("Anggota", cmbAnggota, true), gbc);
 
         gbc.gridx = 1;
         gbc.weightx = 0.38;
-        barisInput.add(buatGrup("Koleksi", cmbKoleksi), gbc);
+        barisInput.add(Tema.buatGrup("Koleksi", cmbKoleksi, true), gbc);
 
         gbc.gridx = 2;
         gbc.weightx = 0.10;
-        barisInput.add(buatGrup("Jumlah", txtJumlah), gbc);
+        barisInput.add(Tema.buatGrup("Jumlah", txtJumlah, true), gbc);
 
         JPanel panelTombolTambah = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         panelTombolTambah.setOpaque(false);
@@ -471,20 +530,6 @@ public class FormTransaksi extends JFrame {
         panelBawah.add(panelTombol, BorderLayout.EAST);
         panelForm.add(panelBawah, BorderLayout.SOUTH);
         return panelForm;
-    }
-
-    private JPanel buatGrup(String label, JComponent komponen) {
-        JPanel grup = new JPanel(new BorderLayout(0, 5));
-        grup.setOpaque(false);
-
-        JLabel lbl = new JLabel(label);
-        lbl.setFont(Tema.FONT_LABEL);
-        lbl.setForeground(Tema.TEKS_SEKUNDER);
-        lbl.setLabelFor(komponen);
-
-        grup.add(lbl, BorderLayout.NORTH);
-        grup.add(komponen, BorderLayout.CENTER);
-        return grup;
     }
 
     private void muatPilihan() {
@@ -684,43 +729,67 @@ public class FormTransaksi extends JFrame {
 
     private void perbaruiModeTransaksi() {
         int total = totalDetail();
-        if (total == 0 && !adaPerubahan()) {
+        boolean berubah = adaPerubahan();
+        if (total == 0 && !berubah) {
             lblModeTransaksi.setText("Mode: Tambah Peminjaman");
             lblModeTransaksi.setForeground(Tema.JINGGA);
         } else {
             lblModeTransaksi.setText("Mode: Draf Peminjaman - " + total + " koleksi");
             lblModeTransaksi.setForeground(Tema.BIRU_TUA);
         }
+        if (lblStatusTransaksi != null) {
+            if (berubah) {
+                lblStatusTransaksi.setText("Status: Belum disimpan");
+                lblStatusTransaksi.setForeground(Tema.JINGGA);
+            } else {
+                lblStatusTransaksi.setText("Status: Tersimpan");
+                lblStatusTransaksi.setForeground(Tema.TEKS_SEKUNDER);
+            }
+        }
     }
 
     private void tambahDetail() {
         Anggota anggota = anggotaTerpilih();
+        Koleksi koleksi = koleksiTerpilih();
+        int jumlah = 0;
+        String pesanJumlah = null;
+
+        if (anggota == null) {
+            Tema.tandaiError(cmbAnggota, true);
+        }
+        if (koleksi == null) {
+            Tema.tandaiError(cmbKoleksi, true);
+        }
+        try {
+            jumlah = Integer.parseInt(txtJumlah.getText().trim());
+            if (jumlah <= 0) {
+                pesanJumlah = "Jumlah harus lebih dari 0.";
+            }
+        } catch (NumberFormatException e) {
+            pesanJumlah = "Jumlah harus berupa angka.";
+        }
+        if (pesanJumlah != null) {
+            Tema.tandaiError(txtJumlah, true);
+        }
+
         if (anggota == null) {
             aturPesan("Pilih anggota terlebih dahulu.", true);
             txtFilterAnggota.requestFocusInWindow();
             return;
         }
-
-        Koleksi koleksi = koleksiTerpilih();
         if (koleksi == null) {
             aturPesan("Pilih koleksi yang akan dipinjam.", true);
             txtFilterKoleksi.requestFocusInWindow();
             return;
         }
-
-        int jumlah;
-        try {
-            jumlah = Integer.parseInt(txtJumlah.getText().trim());
-        } catch (NumberFormatException e) {
-            aturPesan("Jumlah harus berupa angka.", true);
+        if (pesanJumlah != null) {
+            aturPesan(pesanJumlah, true);
             txtJumlah.requestFocusInWindow();
             return;
         }
-        if (jumlah <= 0) {
-            aturPesan("Jumlah harus lebih dari 0.", true);
-            txtJumlah.requestFocusInWindow();
-            return;
-        }
+        Tema.tandaiError(cmbAnggota, false);
+        Tema.tandaiError(cmbKoleksi, false);
+        Tema.tandaiError(txtJumlah, false);
         for (DetailPeminjaman detail : detailSementara) {
             if (detail.getKoleksi().getId() == koleksi.getId()) {
                 aturPesan("Koleksi sudah ada dalam daftar detail.", true);
@@ -773,10 +842,12 @@ public class FormTransaksi extends JFrame {
     private void simpanPeminjaman() {
         Anggota anggota = anggotaTerpilih();
         if (anggota == null) {
+            Tema.tandaiError(cmbAnggota, true);
             aturPesan("Pilih anggota terlebih dahulu.", true);
             txtFilterAnggota.requestFocusInWindow();
             return;
         }
+        Tema.tandaiError(cmbAnggota, false);
         if (detailSementara.isEmpty()) {
             aturPesan("Tambahkan minimal satu koleksi ke daftar detail.", true);
             return;
@@ -793,7 +864,7 @@ public class FormTransaksi extends JFrame {
             muatPilihan();
             bersihkanForm();
             muatData(txtCari.getText());
-            aturPesan("Peminjaman " + nomor + " berhasil disimpan.", false);
+            aturPesan("Berhasil: Peminjaman " + nomor + " berhasil disimpan.", false);
         } catch (IllegalArgumentException e) {
             aturPesan(e.getMessage(), true);
         } catch (SQLException e) {
@@ -904,7 +975,7 @@ public class FormTransaksi extends JFrame {
             muatPilihan();
             bersihkanForm();
             muatData(txtCari.getText());
-            aturPesan("Peminjaman " + peminjaman.getNoPeminjaman()
+            aturPesan("Berhasil: Peminjaman " + peminjaman.getNoPeminjaman()
                     + " dikembalikan. Denda: " + FormatData.rupiah(denda) + ".", false);
         } catch (IllegalArgumentException e) {
             aturPesan(e.getMessage(), true);
@@ -927,6 +998,9 @@ public class FormTransaksi extends JFrame {
         modelDetail.setRowCount(0);
         txtJumlah.setText("1");
         jumlahTerpinjamAktif = 0;
+        Tema.tandaiError(cmbAnggota, false);
+        Tema.tandaiError(cmbKoleksi, false);
+        Tema.tandaiError(txtJumlah, false);
         lblInfoAnggota.setText("Pilih anggota untuk melihat batas pinjam.");
         perbaruiInfoTotal();
         perbaruiTombolHapusDetail();
@@ -996,13 +1070,10 @@ public class FormTransaksi extends JFrame {
     }
 
     private void kembaliKeMenu() {
-        if (adaPerubahan()) {
-            int pilihan = JOptionPane.showConfirmDialog(this,
-                    "Ada perubahan yang belum disimpan. Tetap kembali ke menu?",
-                    "Konfirmasi Keluar", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-            if (pilihan != JOptionPane.YES_OPTION) {
-                return;
-            }
+        if (adaPerubahan() && !Tema.konfirmasiBuang(this,
+                "Ada perubahan yang belum disimpan. Buang perubahan dan kembali ke menu?",
+                "Konfirmasi Keluar")) {
+            return;
         }
         dispose();
         new FormMenu(petugas).setVisible(true);

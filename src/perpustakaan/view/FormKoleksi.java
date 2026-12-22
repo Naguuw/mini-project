@@ -12,7 +12,9 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -30,6 +32,8 @@ import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 
 import perpustakaan.dao.KoleksiDao;
@@ -38,6 +42,8 @@ import perpustakaan.model.koleksi.Koleksi;
 import perpustakaan.model.koleksi.Skripsi;
 import perpustakaan.model.pengguna.Petugas;
 import perpustakaan.util.FormatData;
+import perpustakaan.util.KesalahanIsian;
+import perpustakaan.util.ValidasiKoleksi;
 
 public class FormKoleksi extends JFrame {
     private JTextField txtCari;
@@ -50,6 +56,8 @@ public class FormKoleksi extends JFrame {
     private JLabel lblTabelKosong;
 
     private JLabel lblMode;
+    private JLabel lblStatus;
+    private JLabel lblKunci;
     private JComboBox<String> cmbJenis;
     private JTextField txtKode;
     private JTextField txtNama;
@@ -76,6 +84,11 @@ public class FormKoleksi extends JFrame {
     private final List<Koleksi> daftarKoleksi = new ArrayList<>();
     private int idTerpilih = 0;
     private String snapshotAwal = "";
+    private int barisTerpilih = -1;
+    private boolean mengabaikanSeleksi = false;
+    private boolean memuatTabel = false;
+    private boolean mengisiForm = false;
+    private boolean sudahMencobaSimpan = false;
 
     public FormKoleksi(Petugas petugas) {
         this.petugas = petugas;
@@ -128,14 +141,23 @@ public class FormKoleksi extends JFrame {
         konten.add(panelUtama, BorderLayout.CENTER);
         add(konten, BorderLayout.CENTER);
 
-        btnCari.addActionListener(e -> muatData(txtCari.getText()));
-        txtCari.addActionListener(e -> muatData(txtCari.getText()));
-        btnTampilSemua.addActionListener(e -> {
-            txtCari.setText("");
-            muatData("");
+        pasangListenerIsian();
+        btnCari.addActionListener(e -> cariData());
+        txtCari.addActionListener(e -> cariData());
+        btnTampilSemua.addActionListener(e -> tampilkanSemua());
+        cmbJenis.addActionListener(e -> {
+            tampilkanJenis();
+            perubahanIsian();
         });
-        cmbJenis.addActionListener(e -> tampilkanJenis());
         btnTambah.addActionListener(e -> {
+            boolean modeUbah = idTerpilih != 0;
+            String pesan = modeUbah
+                    ? "Ada perubahan data yang belum disimpan. Batalkan perubahan dan kembali ke mode tambah?"
+                    : "Ada isian yang belum disimpan. Kosongkan form?";
+            String judul = modeUbah ? "Konfirmasi Batal Ubah" : "Konfirmasi Kosongkan Form";
+            if (!konfirmasiBuangJikaPerlu(pesan, judul)) {
+                return;
+            }
             siapkanDataBaru();
             aturPesan("Isi data koleksi baru, lalu klik Simpan.", false);
             txtKode.requestFocusInWindow();
@@ -143,8 +165,8 @@ public class FormKoleksi extends JFrame {
         btnSimpan.addActionListener(e -> simpanKoleksi());
         btnHapus.addActionListener(e -> hapusKoleksi());
         tblKoleksi.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) {
-                isiFormDariTabel();
+            if (!e.getValueIsAdjusting() && !mengabaikanSeleksi && !memuatTabel) {
+                tanganiPilihBaris();
             }
         });
 
@@ -276,14 +298,31 @@ public class FormKoleksi extends JFrame {
         lblMode.setForeground(Tema.JINGGA);
         lblMode.setBorder(new EmptyBorder(0, 8, 0, 0));
 
-        JLabel lblBantuan = new JLabel("Pilih baris tabel untuk mengubah data atau isi untuk menambah koleksi baru.");
-        lblBantuan.setFont(Tema.FONT_LABEL);
-        lblBantuan.setForeground(Tema.TEKS_SEKUNDER);
+        lblStatus = new JLabel("Status: Tersimpan");
+        lblStatus.setFont(Tema.FONT_TOMBOL_KECIL);
+        lblStatus.setForeground(Tema.TEKS_SEKUNDER);
+
+        JPanel panelMode = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
+        panelMode.setOpaque(false);
+        panelMode.add(lblMode);
+        panelMode.add(lblStatus);
 
         panelJudulForm.add(lblForm, BorderLayout.WEST);
-        panelJudulForm.add(lblMode, BorderLayout.CENTER);
-        panelJudulForm.add(lblBantuan, BorderLayout.EAST);
-        panelForm.add(panelJudulForm, BorderLayout.NORTH);
+        panelJudulForm.add(panelMode, BorderLayout.CENTER);
+        panelJudulForm.add(Tema.buatPanelBantuan(
+                "Pilih baris tabel untuk mengubah data atau isi untuk menambah koleksi baru."), BorderLayout.EAST);
+
+        lblKunci = new JLabel("");
+        lblKunci.setFont(Tema.FONT_LABEL);
+        lblKunci.setForeground(Tema.JINGGA);
+        lblKunci.setBorder(new EmptyBorder(4, 0, 0, 0));
+        lblKunci.setVisible(false);
+
+        JPanel panelKepalaForm = new JPanel(new BorderLayout(0, 0));
+        panelKepalaForm.setOpaque(false);
+        panelKepalaForm.add(panelJudulForm, BorderLayout.NORTH);
+        panelKepalaForm.add(lblKunci, BorderLayout.SOUTH);
+        panelForm.add(panelKepalaForm, BorderLayout.NORTH);
 
         JPanel panelIsian = new JPanel(new GridBagLayout());
         panelIsian.setOpaque(false);
@@ -365,7 +404,7 @@ public class FormKoleksi extends JFrame {
         panelTombol.setOpaque(false);
         btnHapus = Tema.tombolBahaya("Hapus");
         btnHapus.setEnabled(false);
-        btnTambah = Tema.tombolSekunder("Tambah Baru");
+        btnTambah = Tema.tombolSekunder("Kosongkan Form");
         btnSimpan = Tema.tombolUtama("Simpan");
         panelTombol.add(btnHapus);
         panelTombol.add(btnTambah);
@@ -388,27 +427,85 @@ public class FormKoleksi extends JFrame {
     }
 
     private JPanel buatGrup(String label, JComponent komponen) {
-        JPanel grup = new JPanel(new BorderLayout(0, 5));
-        grup.setOpaque(false);
+        return Tema.buatGrup(label, komponen, true);
+    }
 
-        JLabel lbl = new JLabel(label);
-        lbl.setFont(Tema.FONT_LABEL);
-        lbl.setForeground(Tema.TEKS_SEKUNDER);
-        lbl.setLabelFor(komponen);
+    private void pasangListenerIsian() {
+        JTextField[] fields = {txtKode, txtNama, txtStok, txtIsbn, txtPengarang, txtPenerbit,
+                txtTahunTerbit, txtEdisi, txtPenulis, txtTahun, txtBidangIlmu, txtPembimbing};
+        for (JTextField field : fields) {
+            field.getDocument().addDocumentListener(new DocumentListener() {
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    perubahanIsian();
+                }
 
-        grup.add(lbl, BorderLayout.NORTH);
-        grup.add(komponen, BorderLayout.CENTER);
-        return grup;
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    perubahanIsian();
+                }
+
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    perubahanIsian();
+                }
+            });
+        }
+    }
+
+    private void perubahanIsian() {
+        if (mengisiForm) {
+            return;
+        }
+        perbaruiStatusDirty();
+        if (sudahMencobaSimpan) {
+            perbaruiTandaError();
+        }
+    }
+
+    private void perbaruiStatusDirty() {
+        if (lblStatus == null) {
+            return;
+        }
+        if (adaPerubahan()) {
+            lblStatus.setText("Status: Belum disimpan");
+            lblStatus.setForeground(Tema.JINGGA);
+        } else {
+            lblStatus.setText("Status: Tersimpan");
+            lblStatus.setForeground(Tema.TEKS_SEKUNDER);
+        }
+    }
+
+    private boolean konfirmasiBuangJikaPerlu(String pesan, String judul) {
+        if (!adaPerubahan()) {
+            return true;
+        }
+        return Tema.konfirmasiBuang(this, pesan, judul);
+    }
+
+    private void cariData() {
+        if (!konfirmasiBuangJikaPerlu("Ada perubahan data yang belum disimpan. Buang perubahan dan cari data?",
+                "Konfirmasi Pencarian")) {
+            return;
+        }
+        muatData(txtCari.getText());
+    }
+
+    private void tampilkanSemua() {
+        if (!konfirmasiBuangJikaPerlu(
+                "Ada perubahan data yang belum disimpan. Buang perubahan dan tampilkan semua data?",
+                "Konfirmasi Tampilkan Semua")) {
+            return;
+        }
+        txtCari.setText("");
+        muatData("");
     }
 
     private void kembaliKeMenu() {
-        if (adaPerubahan()) {
-            int pilihan = JOptionPane.showConfirmDialog(this,
-                    "Ada perubahan data yang belum disimpan. Tetap kembali ke menu?",
-                    "Konfirmasi Keluar", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-            if (pilihan != JOptionPane.YES_OPTION) {
-                return;
-            }
+        if (!konfirmasiBuangJikaPerlu(
+                "Ada perubahan data yang belum disimpan. Buang perubahan dan kembali ke menu?",
+                "Konfirmasi Keluar")) {
+            return;
         }
         dispose();
         new FormMenu(petugas).setVisible(true);
@@ -436,6 +533,8 @@ public class FormKoleksi extends JFrame {
                 daftarKoleksi.addAll(koleksiDao.cari(kataKunci.trim()));
             }
 
+            memuatTabel = true;
+            try {
             modelTabel.setRowCount(0);
             for (Koleksi koleksi : daftarKoleksi) {
                 String pengarangAtauPenulis = "";
@@ -469,6 +568,9 @@ public class FormKoleksi extends JFrame {
                         keterangan
                 });
             }
+            } finally {
+                memuatTabel = false;
+            }
 
             boolean adaKataKunci = kataKunci != null && !kataKunci.trim().isEmpty();
             if (daftarKoleksi.isEmpty()) {
@@ -488,12 +590,47 @@ public class FormKoleksi extends JFrame {
             }
             siapkanDataBaru();
         } catch (SQLException e) {
-            daftarKoleksi.clear();
-            modelTabel.setRowCount(0);
+            memuatTabel = true;
+            try {
+                daftarKoleksi.clear();
+                modelTabel.setRowCount(0);
+            } finally {
+                memuatTabel = false;
+            }
             kartuTabel.show(panelTabelIsi, "kosong");
             lblTabelKosong.setText("<html><center><b>Gagal memuat data</b><br>"
                     + "Periksa koneksi database lalu muat ulang.</center></html>");
             aturPesan("Gagal memuat data: " + e.getMessage(), true);
+        }
+    }
+
+    private void tanganiPilihBaris() {
+        int barisBaru = tblKoleksi.getSelectedRow();
+        if (barisBaru < 0 || barisBaru >= daftarKoleksi.size()) {
+            return;
+        }
+        if (barisBaru == barisTerpilih) {
+            return;
+        }
+        if (adaPerubahan() && !Tema.konfirmasiBuang(this,
+                "Ada perubahan data yang belum disimpan. Buang perubahan dan pilih data lain?",
+                "Konfirmasi Pilih Data")) {
+            pulihkanPilihanTabel();
+            return;
+        }
+        isiFormDariTabel();
+    }
+
+    private void pulihkanPilihanTabel() {
+        mengabaikanSeleksi = true;
+        try {
+            if (barisTerpilih >= 0 && barisTerpilih < tblKoleksi.getRowCount()) {
+                tblKoleksi.setRowSelectionInterval(barisTerpilih, barisTerpilih);
+            } else {
+                tblKoleksi.clearSelection();
+            }
+        } finally {
+            mengabaikanSeleksi = false;
         }
     }
 
@@ -504,68 +641,182 @@ public class FormKoleksi extends JFrame {
         }
 
         Koleksi koleksi = daftarKoleksi.get(baris);
-        idTerpilih = koleksi.getId();
-        txtKode.setText(koleksi.getKode());
-        txtNama.setText(koleksi.getNama());
-        txtStok.setText(String.valueOf(koleksi.getStok()));
+        mengisiForm = true;
+        try {
+            idTerpilih = koleksi.getId();
+            barisTerpilih = baris;
+            txtKode.setText(koleksi.getKode());
+            txtNama.setText(koleksi.getNama());
+            txtStok.setText(String.valueOf(koleksi.getStok()));
 
-        if (koleksi instanceof Buku) {
-            Buku buku = (Buku) koleksi;
-            cmbJenis.setSelectedItem("Buku");
-            txtIsbn.setText(buku.getIsbn());
-            txtPengarang.setText(buku.getPengarang());
-            txtPenerbit.setText(buku.getPenerbit());
-            txtTahunTerbit.setText(String.valueOf(buku.getTahunTerbit()));
-            txtEdisi.setText(String.valueOf(buku.getEdisi()));
-            txtPenulis.setText("");
-            txtTahun.setText("");
-            txtBidangIlmu.setText("");
-            txtPembimbing.setText("");
-        } else if (koleksi instanceof Skripsi) {
-            Skripsi skripsi = (Skripsi) koleksi;
-            cmbJenis.setSelectedItem("Skripsi");
-            txtPenulis.setText(skripsi.getPenulis());
-            txtTahun.setText(String.valueOf(skripsi.getTahun()));
-            txtBidangIlmu.setText(skripsi.getBidangIlmu());
-            txtPembimbing.setText(skripsi.getPembimbing());
+            if (koleksi instanceof Buku) {
+                Buku buku = (Buku) koleksi;
+                cmbJenis.setSelectedItem("Buku");
+                txtIsbn.setText(buku.getIsbn());
+                txtPengarang.setText(buku.getPengarang());
+                txtPenerbit.setText(buku.getPenerbit());
+                txtTahunTerbit.setText(String.valueOf(buku.getTahunTerbit()));
+                txtEdisi.setText(String.valueOf(buku.getEdisi()));
+                txtPenulis.setText("");
+                txtTahun.setText("");
+                txtBidangIlmu.setText("");
+                txtPembimbing.setText("");
+            } else if (koleksi instanceof Skripsi) {
+                Skripsi skripsi = (Skripsi) koleksi;
+                cmbJenis.setSelectedItem("Skripsi");
+                txtPenulis.setText(skripsi.getPenulis());
+                txtTahun.setText(String.valueOf(skripsi.getTahun()));
+                txtBidangIlmu.setText(skripsi.getBidangIlmu());
+                txtPembimbing.setText(skripsi.getPembimbing());
+                txtIsbn.setText("");
+                txtPengarang.setText("");
+                txtPenerbit.setText("");
+                txtTahunTerbit.setText("");
+                txtEdisi.setText("");
+            }
+
+            tampilkanJenis();
+            snapshotAwal = snapshotForm();
+            lblMode.setText("Mode: Ubah Data");
+            lblMode.setForeground(Tema.BIRU_TUA);
+            btnHapus.setEnabled(true);
+            btnSimpan.setText("Simpan Perubahan");
+            perbaruiLabelTombolTambah();
+            bersihkanTandaError();
+            sudahMencobaSimpan = false;
+            aturPesan("Data koleksi dipilih untuk diubah atau dihapus.", false);
+        } finally {
+            mengisiForm = false;
+        }
+        aturKunciKoleksi(koleksi);
+        perbaruiStatusDirty();
+    }
+
+    private void siapkanDataBaru() {
+        mengisiForm = true;
+        mengabaikanSeleksi = true;
+        try {
+            idTerpilih = 0;
+            barisTerpilih = -1;
+            tblKoleksi.clearSelection();
+            cmbJenis.setSelectedIndex(0);
+            txtKode.setText("");
+            txtNama.setText("");
+            txtStok.setText("");
             txtIsbn.setText("");
             txtPengarang.setText("");
             txtPenerbit.setText("");
             txtTahunTerbit.setText("");
             txtEdisi.setText("");
+            txtPenulis.setText("");
+            txtTahun.setText("");
+            txtBidangIlmu.setText("");
+            txtPembimbing.setText("");
+            tampilkanJenis();
+            snapshotAwal = snapshotForm();
+            lblMode.setText("Mode: Tambah Koleksi");
+            lblMode.setForeground(Tema.JINGGA);
+            btnHapus.setEnabled(false);
+            btnSimpan.setText("Simpan");
+            perbaruiLabelTombolTambah();
+            bersihkanTandaError();
+            sudahMencobaSimpan = false;
+            aturKunciKoleksi(null);
+        } finally {
+            mengabaikanSeleksi = false;
+            mengisiForm = false;
         }
-
-        tampilkanJenis();
-        snapshotAwal = snapshotForm();
-        lblMode.setText("Mode: Ubah Data");
-        lblMode.setForeground(Tema.BIRU_TUA);
-        btnHapus.setEnabled(true);
-        btnSimpan.setText("Simpan Perubahan");
-        aturPesan("Data koleksi dipilih untuk diubah atau dihapus.", false);
+        perbaruiStatusDirty();
     }
 
-    private void siapkanDataBaru() {
-        idTerpilih = 0;
-        tblKoleksi.clearSelection();
-        cmbJenis.setSelectedIndex(0);
-        txtKode.setText("");
-        txtNama.setText("");
-        txtStok.setText("");
-        txtIsbn.setText("");
-        txtPengarang.setText("");
-        txtPenerbit.setText("");
-        txtTahunTerbit.setText("");
-        txtEdisi.setText("");
-        txtPenulis.setText("");
-        txtTahun.setText("");
-        txtBidangIlmu.setText("");
-        txtPembimbing.setText("");
-        tampilkanJenis();
-        snapshotAwal = snapshotForm();
-        lblMode.setText("Mode: Tambah Koleksi");
-        lblMode.setForeground(Tema.JINGGA);
-        btnHapus.setEnabled(false);
-        btnSimpan.setText("Simpan");
+    private void perbaruiLabelTombolTambah() {
+        if (idTerpilih != 0) {
+            btnTambah.setText("Batal Ubah");
+            btnTambah.setToolTipText("Batalkan perubahan lalu kembali ke mode tambah koleksi.");
+        } else {
+            btnTambah.setText("Kosongkan Form");
+            btnTambah.setToolTipText("Kosongkan isian form koleksi.");
+        }
+    }
+
+    private Koleksi koleksiAsliTerpilih() {
+        for (Koleksi koleksi : daftarKoleksi) {
+            if (koleksi.getId() == idTerpilih) {
+                return koleksi;
+            }
+        }
+        return null;
+    }
+
+    private void aturKunciKoleksi(Koleksi koleksi) {
+        boolean kunci = false;
+        if (koleksi != null) {
+            try {
+                kunci = koleksiDao.punyaPinjamanAktif(koleksi.getId());
+            } catch (SQLException e) {
+                kunci = false;
+            }
+        }
+        cmbJenis.setEnabled(!kunci);
+        txtStok.setEnabled(!kunci);
+        if (kunci) {
+            lblKunci.setText("Jenis dan stok dikunci karena koleksi masih dipinjam.");
+            lblKunci.setVisible(true);
+        } else {
+            lblKunci.setText("");
+            lblKunci.setVisible(false);
+        }
+    }
+
+    private Map<String, JTextField> petaFieldKoleksi() {
+        Map<String, JTextField> peta = new LinkedHashMap<>();
+        peta.put("kode", txtKode);
+        peta.put("nama", txtNama);
+        peta.put("stok", txtStok);
+        peta.put("isbn", txtIsbn);
+        peta.put("pengarang", txtPengarang);
+        peta.put("penerbit", txtPenerbit);
+        peta.put("tahunTerbit", txtTahunTerbit);
+        peta.put("edisi", txtEdisi);
+        peta.put("penulis", txtPenulis);
+        peta.put("tahun", txtTahun);
+        peta.put("bidangIlmu", txtBidangIlmu);
+        peta.put("pembimbing", txtPembimbing);
+        return peta;
+    }
+
+    private Map<String, String> petaIsianKoleksi() {
+        Map<String, String> isian = new LinkedHashMap<>();
+        for (Map.Entry<String, JTextField> entry : petaFieldKoleksi().entrySet()) {
+            isian.put(entry.getKey(), entry.getValue().getText());
+        }
+        return isian;
+    }
+
+    private List<KesalahanIsian> validasiKoleksi() {
+        return ValidasiKoleksi.periksa(String.valueOf(cmbJenis.getSelectedItem()), petaIsianKoleksi());
+    }
+
+    private void bersihkanTandaError() {
+        for (JTextField field : petaFieldKoleksi().values()) {
+            Tema.tandaiError(field, false);
+        }
+        Tema.tandaiError(cmbJenis, false);
+    }
+
+    private void terapkanTandaError(List<KesalahanIsian> daftar) {
+        bersihkanTandaError();
+        Map<String, JTextField> peta = petaFieldKoleksi();
+        for (KesalahanIsian kesalahan : daftar) {
+            JTextField field = peta.get(kesalahan.getField());
+            if (field != null) {
+                Tema.tandaiError(field, true);
+            }
+        }
+    }
+
+    private void perbaruiTandaError() {
+        terapkanTandaError(validasiKoleksi());
     }
 
     private void tampilkanJenis() {
@@ -576,35 +827,82 @@ public class FormKoleksi extends JFrame {
         }
     }
 
+    private void muatDataDanPilih(int id) {
+        muatData(txtCari.getText());
+        int indeks = -1;
+        for (int i = 0; i < daftarKoleksi.size(); i++) {
+            if (daftarKoleksi.get(i).getId() == id) {
+                indeks = i;
+                break;
+            }
+        }
+        if (indeks >= 0) {
+            mengabaikanSeleksi = true;
+            try {
+                tblKoleksi.setRowSelectionInterval(indeks, indeks);
+            } finally {
+                mengabaikanSeleksi = false;
+            }
+            isiFormDariTabel();
+        }
+    }
+
+    private void fokusField(String field) {
+        JTextField kontrol = petaFieldKoleksi().get(field);
+        if (kontrol != null) {
+            kontrol.requestFocusInWindow();
+        }
+    }
+
     private void simpanKoleksi() {
+        sudahMencobaSimpan = true;
+        List<KesalahanIsian> kesalahan = validasiKoleksi();
+        terapkanTandaError(kesalahan);
+        if (!kesalahan.isEmpty()) {
+            String pesan = kesalahan.get(0).getPesan();
+            if (kesalahan.size() > 1) {
+                pesan += " (" + kesalahan.size() + " field belum valid.)";
+            }
+            aturPesan(pesan, true);
+            fokusField(kesalahan.get(0).getField());
+            return;
+        }
+
         try {
-            int stok = parseAngka(txtStok.getText(), "Stok");
+            int stok = Integer.parseInt(txtStok.getText().trim());
             Koleksi koleksi;
 
             if ("Skripsi".equals(cmbJenis.getSelectedItem())) {
-                int tahun = parseAngka(txtTahun.getText(), "Tahun");
+                int tahun = Integer.parseInt(txtTahun.getText().trim());
                 koleksi = new Skripsi(idTerpilih, txtKode.getText(), txtNama.getText(), stok,
                         txtPenulis.getText(), tahun, txtBidangIlmu.getText(), txtPembimbing.getText());
             } else {
-                int tahunTerbit = parseAngka(txtTahunTerbit.getText(), "Tahun terbit");
-                int edisi = parseAngka(txtEdisi.getText(), "Edisi");
+                int tahunTerbit = Integer.parseInt(txtTahunTerbit.getText().trim());
+                int edisi = Integer.parseInt(txtEdisi.getText().trim());
                 koleksi = new Buku(idTerpilih, txtKode.getText(), txtNama.getText(), stok,
                         txtIsbn.getText(), txtPengarang.getText(), txtPenerbit.getText(),
                         tahunTerbit, edisi);
             }
 
             if (koleksiDao.kodeSudahDipakai(koleksi.getKode(), idTerpilih)) {
-                throw new IllegalArgumentException("Kode koleksi sudah dipakai.");
+                Tema.tandaiError(txtKode, true);
+                aturPesan("Kode koleksi sudah dipakai.", true);
+                txtKode.requestFocusInWindow();
+                return;
             }
 
             if (idTerpilih == 0) {
                 koleksiDao.simpan(koleksi);
+                String kodeBaru = koleksi.getKode();
+                sudahMencobaSimpan = false;
                 muatData(txtCari.getText());
-                aturPesan("Data koleksi berhasil ditambahkan.", false);
+                aturPesan("Berhasil: Data koleksi " + kodeBaru + " berhasil ditambahkan.", false);
             } else {
                 koleksiDao.ubah(koleksi);
-                muatData(txtCari.getText());
-                aturPesan("Data koleksi berhasil diperbarui.", false);
+                String kodeBaru = koleksi.getKode();
+                sudahMencobaSimpan = false;
+                muatDataDanPilih(idTerpilih);
+                aturPesan("Berhasil: Data koleksi " + kodeBaru + " berhasil diperbarui.", false);
             }
         } catch (IllegalArgumentException e) {
             aturPesan(e.getMessage(), true);
@@ -653,20 +951,28 @@ public class FormKoleksi extends JFrame {
             return;
         }
 
-        int pilihan = JOptionPane.showConfirmDialog(this,
-                "Hapus koleksi " + txtKode.getText().trim() + " - " + txtNama.getText().trim() + "?",
-                "Konfirmasi Hapus", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-        if (pilihan != JOptionPane.YES_OPTION) {
+        Koleksi asli = koleksiAsliTerpilih();
+        if (asli == null) {
+            aturPesan("Data koleksi yang dipilih tidak ditemukan. Muat ulang data lalu coba lagi.", true);
             return;
         }
 
+        String pesan = "Hapus koleksi " + asli.getKode() + " - " + asli.getNama() + "?";
+        if (adaPerubahan()) {
+            pesan += "\nPerubahan yang belum disimpan akan dibuang dan tidak ikut disimpan.";
+        }
+        if (!Tema.konfirmasiAksi(this, pesan, "Konfirmasi Hapus", "Hapus")) {
+            return;
+        }
+
+        String kodeDihapus = asli.getKode();
         try {
-            koleksiDao.hapus(idTerpilih);
+            koleksiDao.hapus(asli.getId());
             muatData(txtCari.getText());
-            aturPesan("Data koleksi berhasil dihapus.", false);
+            aturPesan("Berhasil: Data koleksi " + kodeDihapus + " berhasil dihapus.", false);
         } catch (SQLException e) {
-            String pesan = e.getMessage() == null ? "" : e.getMessage().toLowerCase();
-            if (pesan.contains("foreign key") || pesan.contains("constraint") || pesan.contains("reference")) {
+            String pesanError = e.getMessage() == null ? "" : e.getMessage().toLowerCase();
+            if (pesanError.contains("foreign key") || pesanError.contains("constraint") || pesanError.contains("reference")) {
                 aturPesan("Koleksi tidak dapat dihapus karena masih dipakai pada data peminjaman.", true);
             } else {
                 aturPesan("Gagal menghapus koleksi. Periksa koneksi database lalu coba lagi.", true);

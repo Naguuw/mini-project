@@ -166,6 +166,22 @@ public class KoleksiDao implements Dao<Koleksi> {
         }
     }
 
+    public boolean punyaPinjamanAktif(int id) throws SQLException {
+        if (id <= 0) {
+            return false;
+        }
+        String sql = "SELECT COUNT(*) FROM detail_peminjaman dp "
+                + "JOIN peminjaman p ON p.id_peminjaman = dp.id_peminjaman "
+                + "WHERE dp.id_koleksi = ? AND p.status = 'DIPINJAM'";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getInt(1) > 0;
+            }
+        }
+    }
+
     @Override
     public void ubah(Koleksi data) throws SQLException {
         if (data == null || data.getId() <= 0) {

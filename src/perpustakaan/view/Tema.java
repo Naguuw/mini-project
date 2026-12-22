@@ -1,10 +1,12 @@
 package perpustakaan.view;
 
 import java.awt.BasicStroke;
+import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -18,9 +20,11 @@ import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JScrollPane;
@@ -72,6 +76,8 @@ public final class Tema {
     public static final Font FONT_TOMBOL_KECIL = new Font("SansSerif", Font.BOLD, 12);
     public static final Font FONT_ANGKA = new Font("SansSerif", Font.BOLD, 38);
 
+    private static final String PROP_ERROR = "perpustakaan.isianError";
+
     private Tema() {
     }
 
@@ -96,6 +102,75 @@ public final class Tema {
 
     public static JPanel kartuPutih(int padding) {
         return kartu(PUTIH, GARIS, 16, padding);
+    }
+
+    public static JPanel buatGrup(String label, JComponent komponen) {
+        return buatGrup(label, komponen, false);
+    }
+
+    public static JPanel buatGrup(String label, JComponent komponen, boolean wajib) {
+        JPanel grup = new JPanel(new BorderLayout(0, 5));
+        grup.setOpaque(false);
+
+        JPanel barisLabel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        barisLabel.setOpaque(false);
+
+        JLabel lbl = new JLabel(label);
+        lbl.setFont(FONT_LABEL);
+        lbl.setForeground(TEKS_SEKUNDER);
+        lbl.setLabelFor(komponen);
+        barisLabel.add(lbl);
+
+        if (wajib) {
+            JLabel bintang = new JLabel("*");
+            bintang.setFont(FONT_TOMBOL_KECIL);
+            bintang.setForeground(MERAH);
+            bintang.setBorder(new EmptyBorder(0, 3, 0, 0));
+            barisLabel.add(bintang);
+        }
+
+        grup.add(barisLabel, BorderLayout.NORTH);
+        grup.add(komponen, BorderLayout.CENTER);
+        return grup;
+    }
+
+    public static JLabel labelKeteranganWajib() {
+        JLabel label = new JLabel("<html><span style='color:#B91C1C'>*</span> wajib diisi.</html>");
+        label.setFont(FONT_LABEL);
+        label.setForeground(TEKS_SEKUNDER);
+        return label;
+    }
+
+    public static JPanel buatPanelBantuan(String teks) {
+        JPanel panel = new JPanel(new BorderLayout(0, 1));
+        panel.setOpaque(false);
+
+        JLabel label = new JLabel(teks);
+        label.setFont(FONT_LABEL);
+        label.setForeground(TEKS_SEKUNDER);
+
+        JPanel barisAtas = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        barisAtas.setOpaque(false);
+        barisAtas.add(label);
+
+        JPanel barisBawah = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        barisBawah.setOpaque(false);
+        barisBawah.add(labelKeteranganWajib());
+
+        panel.add(barisAtas, BorderLayout.NORTH);
+        panel.add(barisBawah, BorderLayout.SOUTH);
+        return panel;
+    }
+
+    public static boolean konfirmasiBuang(Component induk, String pesan, String judul) {
+        return konfirmasiAksi(induk, pesan, judul, "Buang");
+    }
+
+    public static boolean konfirmasiAksi(Component induk, String pesan, String judul, String teksAksi) {
+        Object[] opsi = {teksAksi, "Batal"};
+        int pilihan = JOptionPane.showOptionDialog(induk, pesan, judul,
+                JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, opsi, opsi[1]);
+        return pilihan == 0;
     }
 
     public static JButton tombolUtama(String teks) {
@@ -124,6 +199,30 @@ public final class Tema {
 
     public static JPasswordField buatFieldSandi() {
         return new FieldSandi();
+    }
+
+    public static void tandaiError(JTextField field, boolean error) {
+        if (field == null) {
+            return;
+        }
+        field.putClientProperty(PROP_ERROR, Boolean.valueOf(error));
+        field.repaint();
+    }
+
+    public static boolean memilikiError(JTextField field) {
+        return field != null && Boolean.TRUE.equals(field.getClientProperty(PROP_ERROR));
+    }
+
+    public static void tandaiError(JComboBox<?> combo, boolean error) {
+        if (combo == null) {
+            return;
+        }
+        combo.putClientProperty(PROP_ERROR, Boolean.valueOf(error));
+        aturBorderCombo(combo, combo.isFocusOwner());
+    }
+
+    public static boolean memilikiError(JComboBox<?> combo) {
+        return combo != null && Boolean.TRUE.equals(combo.getClientProperty(PROP_ERROR));
     }
 
     public static JComboBox<String> buatComboBox(String... opsi) {
@@ -163,12 +262,15 @@ public final class Tema {
         return combo;
     }
 
-    private static void aturBorderCombo(JComboBox<String> combo, boolean fokus) {
-        int tebal = fokus ? 2 : 1;
-        int padVertikal = fokus ? 1 : 2;
-        int padKiri = fokus ? 8 : 9;
+    private static void aturBorderCombo(JComboBox<?> combo, boolean fokus) {
+        boolean error = memilikiError(combo);
+        boolean tebalGaris = fokus || error;
+        int tebal = tebalGaris ? 2 : 1;
+        int padVertikal = tebalGaris ? 1 : 2;
+        int padKiri = tebalGaris ? 8 : 9;
+        Color warna = error ? MERAH : (fokus ? JINGGA : GARIS_INPUT);
         combo.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(fokus ? JINGGA : GARIS_INPUT, tebal, true),
+                BorderFactory.createLineBorder(warna, tebal, true),
                 BorderFactory.createEmptyBorder(padVertikal, padKiri, padVertikal, 4)));
     }
 
@@ -260,7 +362,11 @@ public final class Tema {
         int arc = 16;
         g2.setColor(PUTIH);
         g2.fillRoundRect(0, 0, lebar - 1, tinggi - 1, arc, arc);
-        if (field.isFocusOwner()) {
+        if (memilikiError(field)) {
+            g2.setColor(MERAH);
+            g2.setStroke(new BasicStroke(2f));
+            g2.drawRoundRect(1, 1, lebar - 3, tinggi - 3, arc - 2, arc - 2);
+        } else if (field.isFocusOwner()) {
             g2.setColor(JINGGA);
             g2.setStroke(new BasicStroke(2f));
             g2.drawRoundRect(1, 1, lebar - 3, tinggi - 3, arc - 2, arc - 2);
