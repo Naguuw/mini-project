@@ -440,12 +440,13 @@ public class FormLaporan extends JFrame {
             });
         }
 
-        lblInfoBukti.setText("<html><b>" + peminjaman.getNoPeminjaman() + "</b>"
+        lblInfoBukti.setText("<html><b>" + FormatData.escapeHtml(peminjaman.getNoPeminjaman()) + "</b>"
                 + " &nbsp;|&nbsp; Tanggal: " + FormatData.tanggal(peminjaman.getTanggal())
-                + " &nbsp;|&nbsp; Anggota: " + peminjaman.getAnggota().getNama()
-                + " (" + peminjaman.getAnggota().getJenis() + ")"
-                + " &nbsp;|&nbsp; Petugas: " + peminjaman.getPetugas().getNama()
-                + " &nbsp;|&nbsp; Status: " + InfoPeminjaman.statusTampil(peminjaman, LocalDate.now())
+                + " &nbsp;|&nbsp; Anggota: " + FormatData.escapeHtml(peminjaman.getAnggota().getNama())
+                + " (" + FormatData.escapeHtml(peminjaman.getAnggota().getJenis()) + ")"
+                + " &nbsp;|&nbsp; Petugas: " + FormatData.escapeHtml(peminjaman.getPetugas().getNama())
+                + " &nbsp;|&nbsp; Status: "
+                + FormatData.escapeHtml(InfoPeminjaman.statusTampil(peminjaman, LocalDate.now()))
                 + "</html>");
         lblTotalDendaBukti.setText("Total denda: "
                 + FormatData.rupiah(LaporanService.totalDendaTersimpan(peminjaman)));
@@ -468,10 +469,7 @@ public class FormLaporan extends JFrame {
             aturPesanBukti("Tampilkan bukti peminjaman sebelum mencetak.", true);
             return;
         }
-        String header = "BUKTI PEMINJAMAN " + buktiTerpilih.getNoPeminjaman()
-                + " - " + buktiTerpilih.getAnggota().getNama()
-                + " - " + FormatData.tanggal(buktiTerpilih.getTanggal())
-                + " - Petugas: " + buktiTerpilih.getPetugas().getNama();
+        String header = buatHeaderBukti(buktiTerpilih);
         String footer = "Total denda: "
                 + FormatData.rupiah(LaporanService.totalDendaTersimpan(buktiTerpilih))
                 + " | Halaman {0}";
@@ -485,6 +483,14 @@ public class FormLaporan extends JFrame {
             aturPesanBukti("Tidak dapat mencetak. Periksa printer yang tersedia lalu coba lagi.", true);
             lblPesanBukti.setToolTipText(e.getMessage());
         }
+    }
+
+    private String buatHeaderBukti(Peminjaman peminjaman) {
+        return "BUKTI PEMINJAMAN " + peminjaman.getNoPeminjaman()
+                + " - " + peminjaman.getAnggota().getNama()
+                + " - " + FormatData.tanggal(peminjaman.getTanggal())
+                + " - Petugas: " + peminjaman.getPetugas().getNama()
+                + " - Status: " + InfoPeminjaman.statusTampil(peminjaman, LocalDate.now());
     }
 
     private void pilihEksporBukti() {

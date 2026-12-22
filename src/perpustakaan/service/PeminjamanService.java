@@ -91,9 +91,28 @@ public class PeminjamanService {
                     + " adalah " + batas + " koleksi. Saat ini terpinjam " + aktif + " koleksi.");
         }
 
-        data.setNoPeminjaman(peminjamanDao.nomorBerikutnya(data.getTanggal()));
-        peminjamanDao.simpanPinjam(data);
-        return data;
+        final int maksPercobaan = 3;
+        for (int percobaan = 1; percobaan <= maksPercobaan; percobaan++) {
+            data.setNoPeminjaman(peminjamanDao.nomorBerikutnya(data.getTanggal()));
+            try {
+                peminjamanDao.simpanPinjam(data);
+                return data;
+            } catch (SQLException e) {
+                if (!nomorPeminjamanBentrok(e) || percobaan == maksPercobaan) {
+                    throw e;
+                }
+            }
+        }
+        throw new SQLException("Gagal menyimpan peminjaman karena nomor peminjaman bentrok.");
+    }
+
+    private boolean nomorPeminjamanBentrok(SQLException e) {
+        for (SQLException galat = e; galat != null; galat = galat.getNextException()) {
+            if (galat.getErrorCode() == 2627 || galat.getErrorCode() == 2601) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public int kembalikan(int idPeminjaman, LocalDate tanggalKembali) throws SQLException {

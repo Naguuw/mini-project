@@ -186,33 +186,62 @@ public class KoleksiDao implements Dao<Koleksi> {
                     + "bidang_ilmu = ?, pembimbing = ? WHERE id_koleksi = ?";
         }
 
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, data.getKode());
-            ps.setString(2, data.getNama());
-            ps.setString(3, data.getJenis());
-            ps.setInt(4, data.getStok());
-
-            if (data instanceof Buku) {
-                Buku buku = (Buku) data;
-                ps.setString(5, buku.getIsbn());
-                ps.setString(6, buku.getPengarang());
-                ps.setString(7, buku.getPenerbit());
-                ps.setInt(8, buku.getTahunTerbit());
-                ps.setInt(9, buku.getEdisi());
-                ps.setInt(10, data.getId());
-            } else {
-                Skripsi skripsi = (Skripsi) data;
-                ps.setString(5, skripsi.getPenulis());
-                ps.setInt(6, skripsi.getTahun());
-                ps.setString(7, skripsi.getBidangIlmu());
-                ps.setString(8, skripsi.getPembimbing());
-                ps.setInt(9, data.getId());
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            String jenisLama;
+            int stokLama;
+            int pinjamanAktif;
+            String sqlCek = "SELECT k.jenis, k.stok, "
+                    + "(SELECT COUNT(*) FROM detail_peminjaman dp "
+                    + "JOIN peminjaman p ON p.id_peminjaman = dp.id_peminjaman "
+                    + "WHERE dp.id_koleksi = k.id_koleksi AND p.status = 'DIPINJAM') AS pinjaman_aktif "
+                    + "FROM koleksi k WHERE k.id_koleksi = ?";
+            try (PreparedStatement ps = conn.prepareStatement(sqlCek)) {
+                ps.setInt(1, data.getId());
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) {
+                        throw new SQLException("Data koleksi tidak ditemukan.");
+                    }
+                    jenisLama = rs.getString("jenis");
+                    stokLama = rs.getInt("stok");
+                    pinjamanAktif = rs.getInt("pinjaman_aktif");
+                }
+            }
+            if (pinjamanAktif > 0 && !data.getJenis().equals(jenisLama)) {
+                throw new IllegalArgumentException(
+                        "Jenis koleksi tidak dapat diubah karena masih dipakai pada peminjaman aktif.");
+            }
+            if (pinjamanAktif > 0 && data.getStok() != stokLama) {
+                throw new IllegalArgumentException(
+                        "Stok koleksi tidak dapat diubah selama masih ada peminjaman aktif.");
             }
 
-            int baris = ps.executeUpdate();
-            if (baris == 0) {
-                throw new SQLException("Data koleksi tidak ditemukan.");
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, data.getKode());
+                ps.setString(2, data.getNama());
+                ps.setString(3, data.getJenis());
+                ps.setInt(4, data.getStok());
+
+                if (data instanceof Buku) {
+                    Buku buku = (Buku) data;
+                    ps.setString(5, buku.getIsbn());
+                    ps.setString(6, buku.getPengarang());
+                    ps.setString(7, buku.getPenerbit());
+                    ps.setInt(8, buku.getTahunTerbit());
+                    ps.setInt(9, buku.getEdisi());
+                    ps.setInt(10, data.getId());
+                } else {
+                    Skripsi skripsi = (Skripsi) data;
+                    ps.setString(5, skripsi.getPenulis());
+                    ps.setInt(6, skripsi.getTahun());
+                    ps.setString(7, skripsi.getBidangIlmu());
+                    ps.setString(8, skripsi.getPembimbing());
+                    ps.setInt(9, data.getId());
+                }
+
+                int baris = ps.executeUpdate();
+                if (baris == 0) {
+                    throw new SQLException("Data koleksi tidak ditemukan.");
+                }
             }
         }
     }

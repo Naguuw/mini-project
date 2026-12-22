@@ -223,6 +223,9 @@ public class PeminjamanDao {
         if (data == null || data.getId() <= 0) {
             throw new IllegalArgumentException("ID peminjaman belum valid.");
         }
+        if (data.getDaftarDetail().isEmpty()) {
+            throw new SQLException("Detail peminjaman tidak ditemukan.");
+        }
 
         String sqlStatus = "UPDATE peminjaman SET status = ? WHERE id_peminjaman = ? AND status = ?";
         String sqlDetail = "UPDATE detail_peminjaman SET tgl_kembali = ?, denda = ? "
@@ -284,19 +287,38 @@ public class PeminjamanDao {
             peta.put(peminjaman.getId(), peminjaman);
         }
 
+        final int ukuranBatch = 500;
         String sql = "SELECT dp.id_detail, dp.id_peminjaman, dp.jumlah, dp.tgl_kembali, dp.denda, "
                 + "k.id_koleksi, k.kode, k.nama, k.jenis, k.stok, k.isbn, k.pengarang, k.penerbit, "
                 + "k.tahun_terbit, k.edisi, k.penulis, k.tahun, k.bidang_ilmu, k.pembimbing "
                 + "FROM detail_peminjaman dp "
                 + "JOIN koleksi k ON k.id_koleksi = dp.id_koleksi "
-                + "ORDER BY dp.id_detail";
+                + "WHERE dp.id_peminjaman IN (";
+        String sql2 = ") ORDER BY dp.id_detail";
 
-        try (PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                Peminjaman peminjaman = peta.get(rs.getInt("id_peminjaman"));
-                if (peminjaman != null) {
-                    peminjaman.tambahDetail(bacaDetail(rs));
+        for (int mulai = 0; mulai < daftar.size(); mulai += ukuranBatch) {
+            int selesai = Math.min(mulai + ukuranBatch, daftar.size());
+            int jumlah = selesai - mulai;
+            StringBuilder sqlBatch = new StringBuilder(sql);
+            for (int i = 0; i < jumlah; i++) {
+                if (i > 0) {
+                    sqlBatch.append(", ");
+                }
+                sqlBatch.append("?");
+            }
+            sqlBatch.append(sql2);
+
+            try (PreparedStatement ps = conn.prepareStatement(sqlBatch.toString())) {
+                for (int i = 0; i < jumlah; i++) {
+                    ps.setInt(i + 1, daftar.get(mulai + i).getId());
+                }
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        Peminjaman peminjaman = peta.get(rs.getInt("id_peminjaman"));
+                        if (peminjaman != null) {
+                            peminjaman.tambahDetail(bacaDetail(rs));
+                        }
+                    }
                 }
             }
         }

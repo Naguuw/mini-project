@@ -50,12 +50,19 @@ public class Peminjaman {
         }
         for (DetailPeminjaman detail : daftarDetail) {
             detail.setTglKembali(tanggalKembali);
+            detail.hitungDenda(tanggal, anggota.getLamaPinjam());
         }
         this.status = StatusPeminjaman.DIKEMBALIKAN;
     }
 
     public int getTotalDenda() {
         int total = 0;
+        if (status == StatusPeminjaman.DIKEMBALIKAN) {
+            for (DetailPeminjaman detail : daftarDetail) {
+                total += detail.getDenda();
+            }
+            return total;
+        }
         for (DetailPeminjaman detail : daftarDetail) {
             total += detail.hitungDenda(tanggal, anggota.getLamaPinjam());
         }

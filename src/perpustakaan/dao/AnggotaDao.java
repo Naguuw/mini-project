@@ -141,28 +141,50 @@ public class AnggotaDao implements Dao<Anggota> {
                     + "angkatan = NULL, nidn = ?, unit = ?, jabatan = ? WHERE id_anggota = ?";
         }
 
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, data.getJenis());
-            ps.setString(2, data.getNama());
-            ps.setString(3, data.getNoHp());
-
-            if (data instanceof Mahasiswa) {
-                Mahasiswa mahasiswa = (Mahasiswa) data;
-                ps.setString(4, mahasiswa.getNim());
-                ps.setString(5, mahasiswa.getProdi());
-                ps.setInt(6, mahasiswa.getAngkatan());
-            } else {
-                Dosen dosen = (Dosen) data;
-                ps.setString(4, dosen.getNidn());
-                ps.setString(5, dosen.getUnit());
-                ps.setString(6, dosen.getJabatan());
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            String jenisLama;
+            int pinjamanAktif;
+            String sqlCek = "SELECT a.jenis, "
+                    + "(SELECT COUNT(*) FROM peminjaman p "
+                    + "WHERE p.id_anggota = a.id_anggota AND p.status = 'DIPINJAM') AS pinjaman_aktif "
+                    + "FROM anggota a WHERE a.id_anggota = ?";
+            try (PreparedStatement ps = conn.prepareStatement(sqlCek)) {
+                ps.setInt(1, data.getId());
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) {
+                        throw new SQLException("Data anggota tidak ditemukan.");
+                    }
+                    jenisLama = rs.getString("jenis");
+                    pinjamanAktif = rs.getInt("pinjaman_aktif");
+                }
             }
-            ps.setInt(7, data.getId());
+            if (pinjamanAktif > 0 && !data.getJenis().equals(jenisLama)) {
+                throw new IllegalArgumentException(
+                        "Jenis anggota tidak dapat diubah karena masih memiliki peminjaman aktif.");
+            }
 
-            int baris = ps.executeUpdate();
-            if (baris == 0) {
-                throw new SQLException("Data anggota tidak ditemukan.");
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, data.getJenis());
+                ps.setString(2, data.getNama());
+                ps.setString(3, data.getNoHp());
+
+                if (data instanceof Mahasiswa) {
+                    Mahasiswa mahasiswa = (Mahasiswa) data;
+                    ps.setString(4, mahasiswa.getNim());
+                    ps.setString(5, mahasiswa.getProdi());
+                    ps.setInt(6, mahasiswa.getAngkatan());
+                } else {
+                    Dosen dosen = (Dosen) data;
+                    ps.setString(4, dosen.getNidn());
+                    ps.setString(5, dosen.getUnit());
+                    ps.setString(6, dosen.getJabatan());
+                }
+                ps.setInt(7, data.getId());
+
+                int baris = ps.executeUpdate();
+                if (baris == 0) {
+                    throw new SQLException("Data anggota tidak ditemukan.");
+                }
             }
         }
     }

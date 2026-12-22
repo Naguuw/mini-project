@@ -45,7 +45,11 @@ public final class InfoPeminjaman {
             throw new IllegalArgumentException("Data peminjaman tidak boleh kosong.");
         }
         if (peminjaman.getStatus() == StatusPeminjaman.DIKEMBALIKAN) {
-            return peminjaman.getTotalDenda();
+            int total = 0;
+            for (DetailPeminjaman detail : peminjaman.getDaftarDetail()) {
+                total += detail.getDenda();
+            }
+            return total;
         }
         int terlambat = hariTerlambat(peminjaman, tanggalKembali);
         int total = 0;
