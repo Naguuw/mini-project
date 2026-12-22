@@ -27,7 +27,7 @@ public class DatabaseConnection {
                 }
             }
         } catch (IOException e) {
-            throw new RuntimeException("Gagal membaca file .env: " + e.getMessage(), e);
+            return env;
         }
         return env;
     }
@@ -39,8 +39,9 @@ public class DatabaseConnection {
         String user = ENV.get("DB_USER");
         String password = ENV.get("DB_PASSWORD");
 
-        if (host == null || port == null || dbName == null || user == null || password == null) {
-            throw new IllegalStateException("Konfigurasi database pada file .env tidak lengkap.");
+        if (kosong(host) || kosong(port) || kosong(dbName) || kosong(user) || kosong(password)) {
+            throw new SQLException("Konfigurasi database pada file .env belum lengkap. "
+                    + "Periksa DB_HOST, DB_PORT, DB_NAME, DB_USER, dan DB_PASSWORD.");
         }
 
         String url = String.format(
@@ -48,5 +49,9 @@ public class DatabaseConnection {
             host, port, dbName
         );
         return DriverManager.getConnection(url, user, password);
+    }
+
+    private static boolean kosong(String nilai) {
+        return nilai == null || nilai.trim().isEmpty();
     }
 }

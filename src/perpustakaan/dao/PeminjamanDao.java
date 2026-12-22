@@ -77,11 +77,20 @@ public class PeminjamanDao {
     }
 
     public Peminjaman cariById(int id) throws SQLException {
-        String sql = SELECT_HEADER + "WHERE p.id_peminjaman = ?";
+        return cariSatu(SELECT_HEADER + "WHERE p.id_peminjaman = ?", ps -> ps.setInt(1, id));
+    }
 
+    public Peminjaman cariByNomor(String nomor) throws SQLException {
+        if (nomor == null || nomor.trim().isEmpty()) {
+            return null;
+        }
+        return cariSatu(SELECT_HEADER + "WHERE p.no_peminjaman = ?", ps -> ps.setString(1, nomor.trim()));
+    }
+
+    private Peminjaman cariSatu(String sql, PengisiParameter pengisi) throws SQLException {
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, id);
+            pengisi.isi(ps);
 
             List<Peminjaman> daftar = new ArrayList<>();
             try (ResultSet rs = ps.executeQuery()) {
@@ -384,5 +393,10 @@ public class PeminjamanDao {
         } catch (SQLException ignored) {
             // Koneksi akan ditutup oleh try-with-resources.
         }
+    }
+
+    @FunctionalInterface
+    private interface PengisiParameter {
+        void isi(PreparedStatement ps) throws SQLException;
     }
 }
